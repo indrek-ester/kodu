@@ -93,6 +93,32 @@ input[type=range]{flex:1;accent-color:var(--on);height:28px}
 .needle{stroke:var(--ink)}
 .hub{fill:var(--ink)}
 .track{stroke:var(--line)}
+.tabs{display:flex;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px;box-shadow:var(--shadow)}
+.tabs button{border:0;background:transparent;border-radius:999px;padding:7px 14px;font-weight:500;color:var(--muted)}
+.tabs button.on{background:var(--ink);color:var(--bg)}
+.bgroup{margin-bottom:18px}
+.bgroup h3{font-size:13px;font-weight:600;color:var(--muted);margin:0 0 8px;text-transform:uppercase;letter-spacing:.04em}
+.bgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.fbtn{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 12px;min-height:84px;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:8px;text-align:left;box-shadow:var(--shadow);transition:transform .08s, background .2s}
+.fbtn:active{transform:scale(.97)}
+.fbtn .em{font-size:24px;line-height:1}
+.fbtn .nm{font-size:13px;font-weight:500;line-height:1.3}
+.fbtn.done{background:var(--accent);color:#fff;border-color:var(--accent)}
+@media (prefers-color-scheme: dark){ .fbtn.done{color:#06210f} }
+.tabs{overflow-x:auto;scrollbar-width:none;max-width:100%}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{white-space:nowrap}
+.navrow{width:100%;display:flex;justify-content:flex-start}
+.sec-h{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 0 10px}
+.sec-h h2{font-size:16px;margin:0}
+.minibtn{border:1px solid var(--line);background:var(--chip);border-radius:999px;padding:6px 12px;font-size:12px}
+.kgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.kcard{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;box-shadow:var(--shadow);display:flex;flex-direction:column;align-items:center;gap:6px}
+.kcard .rname{align-self:flex-start}
+.stepper{display:flex;align-items:center;gap:10px}
+.stepper button{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--chip);font-size:18px}
+.stepper b{min-width:64px;text-align:center}
+.hstate{font-size:12px;color:var(--muted)}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:999px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.show{opacity:1}
 footer{color:var(--muted);font-size:12px;margin-top:18px;display:flex;gap:12px;flex-wrap:wrap}
@@ -199,6 +225,7 @@ function roomCard(z){
   const spk = ds.filter(d => d.class==='speaker');
   const onCount = lights.filter(d => cap(d,'onoff')).length;
   const outdoor = !th && /terass|õu|väli/i.test(z.name);
+  const garage = /garaa/i.test(z.name);
 
   return `<section class="room">
     <div class="rhead">
@@ -206,7 +233,7 @@ function roomCard(z){
         <div class="rsub">${lights.length ? (onCount ? `💡 ${onCount} põleb` : 'tuled kustus') : ''}</div></div>
     </div>
     ${t!=null ? `<div class="dials">
-      <div class="dial big" title="Näita graafikut" onclick="graph('${z.id}')">${gauge({ v:t, min: outdoor?-25:14, max: outdoor?35:30, zones: tempZones(tgt), marker: tgt, label:'Temperatuur', unit:'°', dec:1, size:150, flame:heating })}
+      <div class="dial big" title="Näita graafikut" onclick="graph('${z.id}')">${gauge({ v:t, min: outdoor?-25:garage?5:14, max: outdoor?35:garage?25:30, zones: tempZones(tgt), marker: tgt, label:'Temperatuur', unit:'°', dec:1, size:150, flame:heating })}
         <div class="cap">${tgt!=null ? `seatud ${fmt(tgt)}°` : 'temperatuur'}</div></div>
       ${hum!=null ? `<div class="dial">${gauge({ v:hum, min:0, max:100, zones:[[0,30,'#f97316'],[30,60,'#16a34a'],[60,100,'#3b82f6']], label:'Niiskus', unit:'%', size:84 })}<div class="cap">niiskus</div></div>` : ''}
       ${co2!=null ? `<div class="dial">${gauge({ v:co2, min:400, max:2000, zones:[[400,800,'#16a34a'],[800,1200,'#f5b301'],[1200,2000,'#dc2626']], label:'CO2', size:84 })}<div class="cap">CO₂ ppm</div></div>` : ''}
@@ -224,6 +251,7 @@ function roomCard(z){
 }
 
 function render(){
+  setTimeout(() => { if (VIEW==='energia') energyInline(ENERGY_RES); }, 0);
   const list = Object.values(zones).filter(z => z.parent)
     .sort((a,b) => (LAST.test(a.name)-LAST.test(b.name)) || ((ICON_ORDER.indexOf(a.icon)+1||50) - (ICON_ORDER.indexOf(b.icon)+1||50)) || a.name.localeCompare(b.name,'et'));
   const home = Object.values(zones).find(z => !z.parent);
@@ -237,13 +265,15 @@ function render(){
   $('#app').innerHTML = `
     <header>
       <h1>🏡 ${esc(home?.name || 'Kodu')}</h1>
+
       ${out ? `<div class="pill">🌡 Väljas <b>${fmt(cap(out,'measure_temperature'))}°</b></div>` : ''}
       <div class="pill">💡 <b>${lightsOn}</b> põleb</div>
       <div class="pill">${alarmTxt}</div>
       <button class="btn" onclick="away()">🚪 Kodunt ära</button>
+      <div class="navrow"><div class="tabs">${VIEWS.map(([k,l]) => `<button class="${VIEW===k?'on':''}" onclick="setView('${k}')">${l}</button>`).join('')}</div></div>
     </header>
-    ${energyCard()}
-    <div class="grid">${list.map(roomCard).join('')}</div>
+    ${ VIEW==='nupud' ? buttonsView() : VIEW==='valgus' ? lightsView() : VIEW==='kyte' ? heatView() : VIEW==='heli' ? soundView() : VIEW==='energia' ? energyView() :
+       `${energyCard()}<div class="grid">${list.map(roomCard).join('')}</div>` }
     <footer><span>${DEMO ? 'DEMO – andmed on hetktõmmis, nupud ei juhi seadmeid' : 'Uuendatud ' + (lastOk ? lastOk.toLocaleTimeString('et-EE') : '–')}</span>
       ${DEMO ? '' : '<a onclick="logout()">Vaheta võtit</a>'}</footer>`;
 }
@@ -356,6 +386,128 @@ async function energyGraph(res='last24Hours'){
   } catch(e){ $('#chart').innerHTML = `<p class="err">${esc(e.message)}</p>`; }
 }
 
+// ---------- Nupud (käsitsi käivitatavad Flow'd) ----------
+let VIEW = store.get('vaade') || 'toad', flows = null;
+if (!['toad','valgus','kyte','heli','energia','nupud'].includes(VIEW)) VIEW = 'toad';
+function setView(v){ VIEW = v; store.set('vaade', v); if (v==='nupud' && !flows) loadFlows(); render(); }
+async function loadFlows(){
+  try { flows = DEMO ? await (await fetch('demo-flows.json')).json() : await api('/manager/flow/flow/'); }
+  catch(e){ flows = {}; toast('Nuppe ei saanud laadida: ' + e.message); }
+  render();
+}
+const GROUPS = [
+  ['🏠 Kodu', /kodunt|puhkus|valve/i],
+  ['🌬 Ventilatsioon', /ahi|ventilats|kamin/i],
+  ['🧖 Saun', /saun/i],
+  ['🎬 Film ja TV', /film|teler|teleka|tv/i],
+  ['🧹 Koristus', /roobert|tolmu|koristus/i],
+  ['🎵 Muusika', /raadio|muusika|sky/i],
+];
+const CONFIRM = /kodunt|puhkus/i;
+function splitEmoji(name){
+  const m = name.match(/^(\p{Extended_Pictographic}[️‍\p{Extended_Pictographic}]*)\s*(.*)$/u);
+  return m ? [m[1], m[2]] : ['▶', name];
+}
+function buttonsView(){
+  if (!flows) return '<p class="rsub">Laen nuppe…</p>';
+  const list = Object.values(flows).filter(f => f.enabled !== false && f.trigger?.id === 'homey:manager:flow:programmatic_trigger')
+    .sort((a,b) => splitEmoji(a.name)[1].localeCompare(splitEmoji(b.name)[1], 'et'));
+  if (!list.length) return '<p class="rsub">Ühtegi nuppu ei leitud. Kontrolli, et API võtmel oleks Flow\'de õigus.</p>';
+  const used = new Set();
+  const groups = GROUPS.map(([title, re]) => [title, list.filter(f => !used.has(f.id) && re.test(f.name) && used.add(f.id))]);
+  groups.push(['Muu', list.filter(f => !used.has(f.id))]);
+  return groups.filter(([,fs]) => fs.length).map(([title, fs]) => `<div class="bgroup"><h3>${title}</h3><div class="bgrid">
+    ${fs.map(f => { const [em, nm] = splitEmoji(f.name); return `<button class="fbtn" id="fb-${f.id}" onclick="runFlow('${f.id}')"><span class="em">${em}</span><span class="nm">${esc(nm)}</span></button>`; }).join('')}
+  </div></div>`).join('');
+}
+async function runFlow(id){
+  const f = flows[id]; if (!f) return;
+  if (CONFIRM.test(f.name) && !confirm(`Käivitan „${f.name}“. Jätkan?`)) return;
+  const el = document.getElementById('fb-' + id);
+  try { await api(`/manager/flow/flow/${id}/trigger`, { method:'POST' });
+    if (el){ el.classList.add('done'); setTimeout(() => el.classList.remove('done'), 1800); }
+    toast('✓ ' + f.name); setTimeout(load, 2500);
+  } catch(e){ toast('Ei õnnestunud: ' + e.message); }
+}
+
+// ---------- Teemalehed: Valgus / Küte / Heli / Energia ----------
+const VIEWS = [['toad','🏠 Toad'],['valgus','💡 Valgus'],['kyte','🌡 Küte'],['heli','🎵 Heli'],['energia','⚡ Energia'],['nupud','🎛 Nupud']];
+const isLight = d => (d.class==='light' || d.class==='socket') && cap(d,'onoff')!=null && !NOT_LIGHT.test(d.name);
+const roomsSorted = () => Object.values(zones).filter(z => z.parent)
+  .sort((a,b) => (LAST.test(a.name)-LAST.test(b.name)) || ((ICON_ORDER.indexOf(a.icon)+1||50) - (ICON_ORDER.indexOf(b.icon)+1||50)) || a.name.localeCompare(b.name,'et'));
+const devsIn = z => Object.values(devices).filter(d => d.zone === z.id);
+
+function lightChips(ls){
+  return `<div class="chips">${ls.map(d => `<button class="chip ${cap(d,'onoff')?'on':''} ${d.available===false?'off-line':''}" onclick="setCap('${d.id}','onoff',${!cap(d,'onoff')})">${cap(d,'onoff')?'💡':'○'} ${esc(d.name.trim())}${cap(d,'dim')!=null && cap(d,'onoff')?` · ${Math.round(cap(d,'dim')*100)}%`:''}</button>`).join('')}</div>
+  ${ls.filter(d=>cap(d,'dim')!=null && cap(d,'onoff')).map(d => `<div class="dimrow"><span>${esc(d.name.trim())}</span>
+    <input type="range" min="1" max="100" value="${Math.round(cap(d,'dim')*100)}" onchange="setCap('${d.id}','dim',this.value/100)"></div>`).join('')}`;
+}
+async function allOff(ids){ for (const id of ids) { setCap(id,'onoff',false); await new Promise(r=>setTimeout(r,150)); } }
+
+function lightsView(){
+  const rooms = roomsSorted().map(z => [z, devsIn(z).filter(isLight)]).filter(([,ls]) => ls.length);
+  const onIds = rooms.flatMap(([,ls]) => ls.filter(d=>cap(d,'onoff')).map(d=>d.id));
+  return `<div class="sec-h"><h2>💡 Valgus · ${onIds.length} põleb</h2>${onIds.length?`<button class="minibtn" onclick="allOff(${JSON.stringify(onIds).replace(/"/g,"'")})">Kustuta kõik</button>`:''}</div>
+  <div class="grid">${rooms.map(([z,ls]) => { const on = ls.filter(d=>cap(d,'onoff')).map(d=>d.id); return `<section class="room">
+    <div class="sec-h"><div class="rname">${esc(z.name)}</div>${on.length?`<button class="minibtn" onclick="allOff(${JSON.stringify(on).replace(/"/g,"'")})">Kustuta</button>`:''}</div>
+    ${lightChips(ls)}</section>`; }).join('')}</div>`;
+}
+
+function changeTarget(id, delta){
+  const d = devices[id]; const cur = cap(d,'target_temperature'); if (cur==null) return;
+  setCap(id, 'target_temperature', Math.round((cur + delta) * 2) / 2);
+}
+function heatView(){
+  const cards = roomsSorted().map(z => {
+    const ds = devsIn(z);
+    const th = ds.find(d => d.class==='thermostat' && cap(d,'target_temperature')!=null);
+    const na = ds.find(d => d.class==='sensor' && cap(d,'measure_temperature')!=null);
+    const t = cap(th,'measure_temperature') ?? cap(na,'measure_temperature'); if (t==null) return '';
+    const tgt = cap(th,'target_temperature'), heating = cap(th,'salus_heating');
+    const outdoor = !th && /terass|õu|väli/i.test(z.name), garage = /garaa/i.test(z.name);
+    return `<div class="kcard"><div class="rname">${esc(z.name)}</div>
+      <div class="dial big" onclick="graph('${z.id}')" title="Näita graafikut">${gauge({ v:t, min: outdoor?-25:garage?5:14, max: outdoor?35:garage?25:30, zones: tempZones(tgt), marker: tgt, label:'Temperatuur', unit:'°', dec:1, size:160, flame:heating })}</div>
+      ${tgt!=null ? `<div class="stepper"><button onclick="changeTarget('${th.id}',-0.5)" title="Jahedamaks">−</button><b>${fmt(tgt)}°</b><button onclick="changeTarget('${th.id}',0.5)" title="Soojemaks">+</button></div>
+        <div class="hstate">${heating ? '🔥 küte töötab' : 'küte ootel'}</div>` : `<div class="hstate">${outdoor?'õues':'ainult andur'}</div>`}
+    </div>`; }).join('');
+  return `<div class="sec-h"><h2>🌡 Küte</h2><span class="rsub">− / + muudab seatud temperatuuri 0,5° kaupa</span></div><div class="kgrid">${cards}</div>`;
+}
+
+function speakerRow(d, withRoom){
+  const p = cap(d,'speaker_playing'), tr = cap(d,'speaker_track');
+  return `<div class="spk">
+    <button class="play" title="${p?'Peata':'Mängi'}" onclick="setCap('${d.id}','speaker_playing',${!p})">${p?'❚❚':'▶'}</button>
+    <div class="t"><div>${withRoom ? esc(zones[d.zone]?.name || d.name) + ' · ' : ''}${p && tr && !/not available/i.test(tr) ? esc(tr) : esc(d.name)}</div>
+      <div class="a">${p ? esc(cap(d,'speaker_artist')||'mängib') : 'vaikne'}</div></div>
+    <input type="range" min="0" max="100" value="${Math.round((cap(d,'volume_set')||0)*100)}" title="Helitugevus" onchange="setCap('${d.id}','volume_set',this.value/100)">
+  </div>`;
+}
+function soundView(){
+  const spk = roomsSorted().flatMap(z => devsIn(z).filter(d => d.class==='speaker'));
+  const playing = spk.filter(d => cap(d,'speaker_playing'));
+  return `<div class="sec-h"><h2>🎵 Heli · ${playing.length ? playing.length + ' mängib' : 'vaikne'}</h2>${playing.length?`<button class="minibtn" onclick="${playing.map(d=>`setCap('${d.id}','speaker_playing',false)`).join(';')}">Peata kõik</button>`:''}</div>
+    <div class="grid">${spk.map(d => `<section class="room"><div class="rname">${esc(zones[d.zone]?.name||'')}</div>${speakerRow(d,false)}</section>`).join('')}</div>`;
+}
+function energyView(){
+  return energyCard() + `<div class="room"><div id="einline" class="chart"><p class="rsub">Laen graafikut…</p></div></div>`;
+}
+let E_CACHE = null;
+async function energyInline(res='last24Hours'){
+  const box = document.getElementById('einline'); if (!box) return;
+  if (E_CACHE && E_CACHE.res===res && Date.now()-E_CACHE.ts < 300e3) { box.innerHTML = E_CACHE.html; return; }
+  const { pv, bat, grid } = energyDevs();
+  const get = (d,c) => d ? logEntries(d.id,c,res).catch(()=>[]) : Promise.resolve([]);
+  const [pvP, batP, gridP, socP] = await Promise.all([get(pv,'measure_power.dc_solar'), get(bat,'measure_power'), get(grid,'measure_power'), get(bat,'measure_battery')]);
+  const kwS = pts => pts.map(p => ({ t:p.t, v:p.v/1000 }));
+  const pw = [{label:'Päike kW',color:'#f5b301',pts:kwS(pvP)},{label:'Võrk kW (+ost / −müük)',color:'#ef4444',pts:kwS(gridP)},{label:'Aku kW (+laeb / −annab)',color:'#16a34a',pts:kwS(batP)}].filter(x=>x.pts.length);
+  const el = document.getElementById('einline'); if (!el) return;
+  el.innerHTML = `<div class="seg">${RES.map(([k,l]) => `<button class="${k===res?'on':''}" onclick="energyInline('${k}')">${l}</button>`).join('')}</div>`
+    + (pw.length ? chartSvg(pw,' kW') : '<p class="rsub">Ajalugu koguneb – Sungrow lisati Homeysse 29.11.</p>')
+    + (socP.length ? '<h2 style="margin-top:14px;font-size:15px">Aku laetus</h2>' + chartSvg([{label:'Aku %',color:'#16a34a',pts:socP}],'%') : '');
+  ENERGY_RES = res; E_CACHE = { res, ts: Date.now(), html: el.innerHTML };
+}
+let ENERGY_RES = 'last24Hours';
+
 async function away(){
   if (!confirm('Kustutan kõik tuled ja peatan muusika. Jätkan?')) return;
   try{ await api(`/manager/flow/flow/${FLOW_AWAY}/trigger`, { method:'POST' }); toast('🚪 Kodunt ära – käivitatud'); setTimeout(load, 2500); }
@@ -375,7 +527,7 @@ function setup(msg){
 function saveKey(){ const v = $('#k').value.trim(); if(!v) return; KEY=v; store.set('homey_key',v); start(); }
 function logout(){ store.del('homey_key'); KEY=null; setup(); }
 
-function start(){ load(); clearInterval(timer); if(!DEMO) timer = setInterval(() => { if(!busy.size && !document.hidden) load(); }, 8000); }
+function start(){ load(); if (VIEW==='nupud') loadFlows(); clearInterval(timer); if(!DEMO) timer = setInterval(() => { if(!busy.size && !document.hidden) load(); }, 8000); }
 document.addEventListener('visibilitychange', () => { if(!document.hidden && (KEY||DEMO)) load(); });
 (KEY || DEMO) ? start() : setup();
 </script>
