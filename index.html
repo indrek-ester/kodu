@@ -119,6 +119,13 @@ input[type=range]{flex:1;accent-color:var(--on);height:28px}
 .stepper button{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--chip);font-size:18px}
 .stepper b{min-width:64px;text-align:center}
 .hstate{font-size:12px;color:var(--muted)}
+.station{width:100%;margin-top:8px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit}
+.floor{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;box-shadow:var(--shadow);margin-bottom:14px}
+.floor .vals{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-top:10px}
+.floor .v{background:var(--chip);border-radius:12px;padding:10px}
+.floor .v b{display:block;font-size:18px}
+.floor .v span{color:var(--muted);font-size:12px}
+.mode{display:inline-block;font-size:11px;padding:3px 8px;border-radius:999px;background:var(--chip);color:var(--muted)}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:999px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.show{opacity:1}
 footer{color:var(--muted);font-size:12px;margin-top:18px;display:flex;gap:12px;flex-wrap:wrap}
@@ -401,7 +408,7 @@ async function energyGraph(res='last24Hours'){
 // ---------- Nupud (käsitsi käivitatavad Flow'd) ----------
 let VIEW = store.get('vaade') || 'toad', flows = null;
 if (!['toad','valgus','kyte','heli','energia','nupud'].includes(VIEW)) VIEW = 'toad';
-function setView(v){ VIEW = v; store.set('vaade', v); if (v==='nupud' && !flows) loadFlows(); render(); }
+function setView(v){ VIEW = v; store.set('vaade', v); if (v==='nupud' && !flows) loadFlows(); if (v==='heli' && !stations) loadStations(); render(); }
 async function loadFlows(){
   try { flows = DEMO ? await (await fetch('demo-flows.json')).json() : await api('/manager/flow/flow/'); }
   catch(e){ flows = {}; toast('Nuppe ei saanud laadida: ' + e.message); }
@@ -480,9 +487,9 @@ function heatView(){
     return `<div class="kcard"><div class="rname">${esc(z.name)}</div>
       <div class="dial big" onclick="graph('${z.id}')" title="Näita graafikut">${gauge({ v:t, min: outdoor?-25:garage?5:14, max: outdoor?35:garage?25:30, zones: tempZones(tgt), marker: tgt, label:'Temperatuur', unit:'°', dec:1, size:160, flame:heating })}</div>
       ${tgt!=null ? `<div class="stepper"><button onclick="changeTarget('${th.id}',-0.5)" title="Jahedamaks">−</button><b>${fmt(tgt)}°</b><button onclick="changeTarget('${th.id}',0.5)" title="Soojemaks">+</button></div>
-        <div class="hstate">${heating ? '🔥 küte töötab' : 'küte ootel'}</div>` : `<div class="hstate">${outdoor?'õues':'ainult andur'}</div>`}
+        <div class="hstate">${heating ? '🔥 küte töötab' : 'küte ootel'}${cap(th,'salus_hold_mode') ? ` · <span class="mode">${esc(HOLD[cap(th,'salus_hold_mode')] || cap(th,'salus_hold_mode'))}</span>` : ''}</div>` : `<div class="hstate">${outdoor?'õues':'ainult andur'}</div>`}
     </div>`; }).join('');
-  return `<div class="sec-h"><h2>🌡 Küte</h2><span class="rsub">− / + muudab seatud temperatuuri 0,5° kaupa</span></div><div class="kgrid">${cards}</div>`;
+  return `${floorCard()}<div class="sec-h"><h2>🌡 Toad</h2><span class="rsub">− / + muudab seatud temperatuuri 0,5° kaupa</span></div><div class="kgrid">${cards}</div>`;
 }
 
 function speakerRow(d, withRoom){
@@ -498,7 +505,7 @@ function soundView(){
   const spk = roomsSorted().flatMap(z => devsIn(z).filter(d => d.class==='speaker'));
   const playing = spk.filter(d => cap(d,'speaker_playing'));
   return `<div class="sec-h"><h2>🎵 Heli · ${playing.length ? playing.length + ' mängib' : 'vaikne'}</h2>${playing.length?`<button class="minibtn" onclick="${playing.map(d=>`setCap('${d.id}','speaker_playing',false)`).join(';')}">Peata kõik</button>`:''}</div>
-    <div class="grid">${spk.map(d => `<section class="room"><div class="rname">${esc(zones[d.zone]?.name||'')}</div>${speakerRow(d,false)}</section>`).join('')}</div>`;
+    <div class="grid">${spk.map(d => `<section class="room"><div class="rname">${esc(zones[d.zone]?.name||'')}</div>${speakerRow(d,false)}${stationSelect(d)}</section>`).join('')}</div>`;
 }
 function energyView(){
   return energyCard() + `<div class="room"><div id="einline" class="chart"><p class="rsub">Laen graafikut…</p></div></div>`;
@@ -519,6 +526,47 @@ async function energyInline(res='last24Hours'){
   ENERGY_RES = res; E_CACHE = { res, ts: Date.now(), html: el.innerHTML };
 }
 let ENERGY_RES = 'last24Hours';
+
+// ---------- Jaama valik (HomeyScript „Kodupaneel – Bluesound“) ----------
+const BS_SCRIPT = 'e9548634-2198-436a-b064-d59cd7faac00';
+let stations = null;
+async function bsRun(obj){
+  const r = await api(`/app/com.athom.homeyscript/script/${BS_SCRIPT}/run`, { method:'POST', body: JSON.stringify({ args:[JSON.stringify(obj)] }) });
+  if (r && r.success === false) throw new Error(r.returns?.message || 'skript ebaõnnestus');
+  return r?.returns;
+}
+async function loadStations(){
+  if (DEMO) { stations = [{name:'Sky Plus',url:'TuneIn:s17045'},{name:'NRJ Estonia',url:'TuneIn:s6483'}]; render(); return; }
+  try { stations = JSON.parse(await bsRun({ a:'list' })); }
+  catch(e){ stations = []; toast('Jaamade nimekirja ei saanud: ' + e.message + (e.status===403 ? ' – lisa võtmele „Rakendused“ õigus' : '')); }
+  render();
+}
+async function playStation(devId, url, sel){
+  if (!url) return;
+  const name = (stations||[]).find(x=>x.url===url)?.name || url;
+  sel.disabled = true;
+  try { if (!DEMO) await bsRun({ a:'play', dev: devId, url }); toast('▶ ' + name); setTimeout(load, 2500); }
+  catch(e){ toast('Ei õnnestunud: ' + e.message); }
+  finally { sel.disabled = false; sel.value = ''; }
+}
+function stationSelect(d){
+  if (!stations) return '';
+  if (!stations.length) return '';
+  return `<select class="station" onchange="playStation('${d.id}', this.value, this)">
+    <option value="">🎵 Vali, mida mängida…</option>${stations.map(x => `<option value="${esc(x.url)}">${esc(x.name)}</option>`).join('')}</select>`;
+}
+
+// ---------- Põrandaküte (NIBE + Salus režiimid) ----------
+const HOLD = { permanent:'püsiv seadistus', schedule:'ajakava', auto:'ajakava', temporary:'ajutine', off:'väljas', frost:'külmakaitse', eco:'säästurežiim' };
+const NIBE_MODE = { Default:'vaikimisi', Normal:'tavaline', Home:'kodus', Away:'eemal', Vacation:'puhkus' };
+function floorCard(){
+  const nibe = Object.values(devices).find(d => /nibe/i.test(d.name));
+  if (!nibe) return '';
+  const c = n => cap(nibe, n);
+  const v = (val, lbl, u='°') => val==null ? '' : `<div class="v"><b>${fmt(val,1)}${u}</b><span>${lbl}</span></div>`;
+  return `<section class="floor"><div class="sec-h"><h2>♨️ Põrandaküte (NIBE)</h2><span class="mode">režiim: ${esc(NIBE_MODE[c('smart_home_mode')] || c('smart_home_mode') || '–')}</span></div>
+    <div class="vals">${v(c('capability_1'),'pealevool põrandasse')}${v(c('capability_2'),'tagasivool')}${v(c('capability_0'),'õues (NIBE andur)')}${v(c('capability_3'),'soe vesi (paagi ülaosa)')}</div></section>`;
+}
 
 async function away(){
   if (!confirm('Kustutan kõik tuled ja peatan muusika. Jätkan?')) return;
@@ -545,7 +593,7 @@ function setup(msg){
 function saveKey(){ const v = $('#k').value.trim(); if(!v) return; KEY=v; store.set('homey_key',v); start(); }
 function logout(){ store.del('homey_key'); KEY=null; setup(); }
 
-function start(){ load(); if (VIEW==='nupud') loadFlows(); clearInterval(timer); if(!DEMO) timer = setInterval(() => { if(!busy.size && !document.hidden) load(); }, 8000); }
+function start(){ load(); if (VIEW==='nupud') loadFlows(); if (VIEW==='heli') loadStations(); clearInterval(timer); if(!DEMO) timer = setInterval(() => { const ae = document.activeElement; if(!busy.size && !document.hidden && !(ae && /SELECT|INPUT/.test(ae.tagName))) load(); }, 8000); }
 document.addEventListener('visibilitychange', () => { if(!document.hidden && (KEY||DEMO)) load(); });
 (KEY || DEMO) ? start() : setup();
 </script>
