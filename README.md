@@ -1,0 +1,2 @@
+# kodu
+Kodu juhtpaneel (Homey)
