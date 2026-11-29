@@ -356,7 +356,9 @@ function chartSvg(series, unit){
 function energyDevs(){
   const all = Object.values(devices);
   return { pv: all.find(d => d.class==='solarpanel'), bat: all.find(d => d.class==='battery'),
-           grid: all.find(d => cap(d,'meter_power.imported')!==undefined && cap(d,'measure_power')!==undefined) };
+           // võrguarvesti: Sungrow arvesti (mitte pistikud/lülitid, nt köögikubu Shellyl on samuti meter_power.imported)
+           grid: all.find(d => /sungrow/i.test(d.driverId||'') && /meter/i.test(d.driverId||''))
+              || all.find(d => !['socket','light'].includes(d.class) && cap(d,'meter_power.imported')!==undefined && cap(d,'meter_power.exported')!==undefined && cap(d,'measure_power')!==undefined) };
 }
 const kw = w => w==null ? '–' : (Math.abs(w) >= 1000 ? fmt(w/1000,1)+' kW' : Math.round(w)+' W');
 function energyCard(){
