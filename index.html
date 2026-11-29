@@ -153,16 +153,25 @@ function toast(t){ const el=$('#toast'); el.textContent=t; el.classList.add('sho
 async function api(path, opt={}){
   if (DEMO && (opt.method||'GET')!=='GET') { return {}; }
   const r = await fetch(BASE + path, { ...opt, headers:{ 'Authorization':'Bearer '+KEY, 'Content-Type':'application/json' } });
-  if (!r.ok) throw new Error(r.status === 401 ? 'Võti ei kehti (401)' : 'Homey vastas ' + r.status);
+  if (!r.ok) { const e = new Error(r.status === 401 ? 'Võti ei kehti (401)' : r.status === 403 ? 'Võtmel puudub õigus (403): ' + path.split('/').slice(1,3).join('/') : 'Homey vastas ' + r.status); e.status = r.status; throw e; }
   const t = await r.text(); return t ? JSON.parse(t) : {};
 }
 
 async function load(){
   try{
     if (DEMO){ const j = await (await fetch('demo.json')).json(); zones=j.zones; devices=j.devices; }
-    else { [zones, devices] = await Promise.all([api('/manager/zones/zone/'), api('/manager/devices/device/')]); }
+    else {
+      const [zr, dr] = await Promise.allSettled([api('/manager/zones/zone/'), api('/manager/devices/device/')]);
+      if (dr.status === 'rejected') throw dr.reason;
+      devices = dr.value;
+      if (zr.status === 'fulfilled') zones = zr.value;
+      else if (!Object.keys(zones).length) toast('Tsoonide lugemise õigus puudub – lisa võtmele „Tsoonid: vaatamine“');
+    }
     lastOk = new Date(); render();
-  }catch(e){ if(!Object.keys(devices).length) setup(e.message); else toast('Ühendus katkes: '+e.message); }
+  }catch(e){
+    if (e.status === 401) { setup('Salvestatud võti ei kehti enam – sisesta uus.'); return; }
+    if (!Object.keys(devices).length) errorScreen(e); else toast('Ühendus katkes: '+e.message);
+  }
 }
 
 async function setCap(id, c, value){
@@ -263,6 +272,7 @@ function render(){
   const lightsOn = all.filter(d => (d.class==='light'||d.class==='socket') && cap(d,'onoff') && !NOT_LIGHT.test(d.name)).length;
 
   $('#app').innerHTML = `
+    ${DEMO ? '<div style="background:#dc2626;color:#fff;border-radius:12px;padding:10px 14px;margin-bottom:12px;font-weight:600">⚠ TESTLEHT – külmutatud vanad andmed, mitte päris seis. Päris paneel: indrek-ester.github.io/kodu</div>' : ''}
     <header>
       <h1>🏡 ${esc(home?.name || 'Kodu')}</h1>
 
@@ -514,6 +524,12 @@ async function away(){
   catch(e){ toast('Ei õnnestunud: '+e.message); }
 }
 
+function errorScreen(e){
+  $('#app').innerHTML = `<div class="setup"><h1>🏡 Kodu</h1>
+    <p class="err">Homeyga ei saanud ühendust: ${esc(e.message)}</p>
+    <p>Võti on salvestatud – proovin automaatselt uuesti.</p>
+    <button class="btn" onclick="load()">Proovi kohe</button> <button class="btn ghost" onclick="logout()">Vaheta võtit</button></div>`;
+}
 function setup(msg){
   clearInterval(timer);
   $('#app').innerHTML = `<div class="setup">
