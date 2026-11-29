@@ -58,6 +58,19 @@ input[type=range]{flex:1;accent-color:var(--on);height:28px}
 .setup input{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;margin:6px 0 14px}
 .setup p{color:var(--muted);font-size:13px;line-height:1.5}
 .err{color:var(--hot);font-size:13px}
+.temp{cursor:pointer}
+.temp:hover .big{text-decoration:underline dotted;text-underline-offset:4px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
+.sheet{background:var(--card);border-radius:18px;padding:18px;width:min(760px,100%);max-height:92vh;overflow:auto;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+.sheet h2{font-size:16px;margin:0 0 4px;display:flex;justify-content:space-between;align-items:center}
+.seg{display:flex;gap:6px;margin:10px 0 6px;flex-wrap:wrap}
+.seg button{border:1px solid var(--line);background:var(--chip);border-radius:999px;padding:6px 12px;font-size:12px}
+.seg button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:4px 0}
+.legend i{display:inline-block;width:12px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.chart svg{width:100%;height:auto;display:block}
+.chart text{fill:var(--muted);font-size:11px;font-family:inherit}
+.x{border:0;background:var(--chip);width:34px;height:34px;border-radius:50%;font-size:16px}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:999px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.show{opacity:1}
 footer{color:var(--muted);font-size:12px;margin-top:18px;display:flex;gap:12px;flex-wrap:wrap}
@@ -66,6 +79,7 @@ footer a{color:inherit;cursor:pointer;text-decoration:underline}
 </head>
 <body>
 <div id="app"></div>
+<div id="modal"></div>
 <div class="toast" id="toast"></div>
 <script>
 const BASE_DEFAULT = 'https://64abf56ba13fe029d14568c5.connect.athom.com/api';
@@ -138,7 +152,7 @@ function roomCard(z){
     <div class="rhead">
       <div><div class="rname">${esc(z.name)}</div>
         <div class="rsub">${lights.length ? (onCount ? `💡 ${onCount} põleb` : 'tuled kustus') : ''}</div></div>
-      ${t!=null ? `<div class="temp"><div class="big">${fmt(t)}°${heating?'<span class="flame" title="Küte töötab">🔥</span>':''}</div>
+      ${t!=null ? `<div class="temp" title="Näita graafikut" onclick="graph('${z.id}')"><div class="big">${fmt(t)}°${heating?'<span class="flame" title="Küte töötab">🔥</span>':''}</div>
         ${tgt!=null ? `<div class="tgt">seatud ${fmt(tgt)}°</div>` : ''}</div>` : ''}
     </div>
     ${t!=null && tgt!=null ? `<div class="bar"><i style="width:${pct}%;background:${tempColor(t,tgt)}"></i></div>` : ''}
@@ -177,6 +191,70 @@ function render(){
     <div class="grid">${list.map(roomCard).join('')}</div>
     <footer><span>${DEMO ? 'DEMO – andmed on hetktõmmis, nupud ei juhi seadmeid' : 'Uuendatud ' + (lastOk ? lastOk.toLocaleTimeString('et-EE') : '–')}</span>
       ${DEMO ? '' : '<a onclick="logout()">Vaheta võtit</a>'}</footer>`;
+}
+
+// ---------- Graafikud ----------
+const RES = [['last24Hours','Ööpäev'],['last7Days','Nädal'],['last31Days','Kuu'],['lastYear','Aasta']];
+const COLORS = ['#f97316','#94a3b8','#3b82f6','#16a34a','#a855f7'];
+async function logEntries(devId, c, res){
+  const u = 'homey:device:' + devId;
+  if (DEMO) { window._dl = window._dl || await (await fetch('demo-log.json')).json().catch(()=>({})); const j=_dl[`${devId}|${c}|${res}`]||{}; return (j.values||[]).filter(p=>p.v!=null).map(p=>({t:new Date(p.t).getTime(),v:p.v})); }
+  const j = await api(`/manager/insights/log/${u}/${u}:${c}/entry?resolution=${res}`);
+  return (j.values||[]).filter(p => p.v != null).map(p => ({ t: new Date(p.t).getTime(), v: p.v }));
+}
+async function graph(zoneId, res='last24Hours'){
+  const z = zones[zoneId]; const ds = Object.values(devices).filter(d => d.zone === zoneId);
+  const th = ds.find(d => d.class==='thermostat' && cap(d,'target_temperature')!=null && cap(d,'measure_temperature')!=null);
+  const na = ds.find(d => d.class==='sensor' && cap(d,'measure_temperature')!=null);
+  const want = [];
+  if (th) { want.push([th.id,'measure_temperature','Temperatuur (termostaat)']); want.push([th.id,'target_temperature','Seatud']); }
+  if (na) { want.push([na.id,'measure_temperature','Temperatuur (Netatmo)']); }
+  const m = $('#modal');
+  m.innerHTML = `<div class="modal" onclick="if(event.target===this)closeGraph()"><div class="sheet">
+    <h2>${esc(z.name)} <button class="x" onclick="closeGraph()">✕</button></h2>
+    <div class="seg">${RES.map(([k,l]) => `<button class="${k===res?'on':''}" onclick="graph('${zoneId}','${k}')">${l}</button>`).join('')}</div>
+    <div class="chart" id="chart"><p class="rsub">Laen…</p></div></div></div>`;
+  try {
+    const series = (await Promise.all(want.map(async ([id,c,l],i) => ({ label:l, color:COLORS[i], step: c==='target_temperature', pts: await logEntries(id,c,res).catch(()=>[]) }))))
+      .filter(s => s.pts.length || s.step);
+    // seatud väärtus logitakse ainult muutumisel → tõmba joon läbi kogu vahemiku
+    const ref = series.filter(x => !x.step && x.pts.length).flatMap(x => x.pts);
+    if (ref.length) { const t0=Math.min(...ref.map(p=>p.t)), t1=Math.max(...ref.map(p=>p.t));
+      series.forEach(x => { if (!x.step) return;
+        if (!x.pts.length && th) x.pts = [{t:t0,v:cap(th,'target_temperature')}];
+        if (x.pts.length) { if (x.pts[0].t > t0) x.pts.unshift({t:t0,v:x.pts[0].v}); x.pts.push({t:t1,v:x.pts[x.pts.length-1].v}); } }); }
+    if (na) {   // niiskus ja CO2 eraldi graafikuks
+      const hum = await logEntries(na.id,'measure_humidity',res).catch(()=>[]);
+      const co2 = await logEntries(na.id,'measure_co2',res).catch(()=>[]);
+      $('#chart').innerHTML = chartSvg(series,'°') +
+        (co2.length ? '<h2 style="margin-top:14px">CO₂</h2>' + chartSvg([{label:'CO₂ ppm',color:'#a855f7',pts:co2}],'') : '') +
+        (hum.length ? '<h2 style="margin-top:14px">Niiskus</h2>' + chartSvg([{label:'Niiskus %',color:'#3b82f6',pts:hum}],'%') : '');
+    } else $('#chart').innerHTML = chartSvg(series,'°');
+  } catch(e){ $('#chart').innerHTML = `<p class="err">${esc(e.message)}</p>`; }
+}
+function closeGraph(){ $('#modal').innerHTML=''; }
+document.addEventListener('keydown', e => { if(e.key==='Escape') closeGraph(); });
+
+function chartSvg(series, unit){
+  if (!series.length) return '<p class="rsub">Selle ajavahemiku kohta andmeid pole.</p>';
+  const W=720,H=240,L=40,R=10,T=10,B=26;
+  const all = series.flatMap(s => s.pts);
+  const t0 = Math.min(...all.map(p=>p.t)), t1 = Math.max(...all.map(p=>p.t));
+  let v0 = Math.min(...all.map(p=>p.v)), v1 = Math.max(...all.map(p=>p.v));
+  const pad = (v1-v0)*0.1 || 1; v0 -= pad; v1 += pad;
+  const X = t => L + (t-t0)/(t1-t0||1)*(W-L-R), Y = v => T + (1-(v-v0)/(v1-v0))*(H-T-B);
+  const span = t1-t0, day = 864e5;
+  const fmtT = t => { const d=new Date(t); return span<=1.1*day ? d.toLocaleTimeString('et-EE',{hour:'2-digit',minute:'2-digit'}) : span<=40*day ? d.toLocaleDateString('et-EE',{day:'numeric',month:'numeric'}) : d.toLocaleDateString('et-EE',{month:'short'}); };
+  let g='';
+  for (let i=0;i<=4;i++){ const v=v0+(v1-v0)*i/4, y=Y(v); g+=`<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${L-6}" y="${y+4}" text-anchor="end">${fmt(v, Math.abs(v1-v0)<20?1:0)}</text>`; }
+  for (let i=0;i<=5;i++){ const t=t0+span*i/5; g+=`<text x="${X(t)}" y="${H-6}" text-anchor="${i===0?'start':i===5?'end':'middle'}">${fmtT(t)}</text>`; }
+  const lines = series.map(s => {
+    let d=''; s.pts.forEach((p,i) => { const x=X(p.t).toFixed(1), y=Y(p.v).toFixed(1);
+      if (i===0) d=`M${x},${y}`; else if (s.step) d+=`H${x}V${y}`; else d+=`L${x},${y}`; });
+    return `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="${s.step?1.5:2}" ${s.step?'stroke-dasharray="5 4"':''} stroke-linejoin="round"/>`;
+  }).join('');
+  const last = series.map(s => `<span><i style="background:${s.color}"></i>${esc(s.label)}: <b>${fmt(s.pts[s.pts.length-1].v, unit==='°'?1:0)}${unit}</b></span>`).join('');
+  return `<div class="legend">${last}</div><svg viewBox="0 0 ${W} ${H}" role="img">${g}${lines}</svg>`;
 }
 
 async function away(){
