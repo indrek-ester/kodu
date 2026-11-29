@@ -82,6 +82,17 @@ input[type=range]{flex:1;accent-color:var(--on);height:28px}
 .soc{height:6px;border-radius:6px;background:var(--line);margin-top:8px;overflow:hidden}
 .soc i{display:block;height:100%;background:var(--ok)}
 @media (max-width:560px){ .flows{grid-template-columns:repeat(2,1fr)} }
+.dials{display:flex;align-items:flex-end;justify-content:center;gap:6px}
+.dial{display:flex;flex-direction:column;align-items:center}
+.dial svg{display:block}
+.dial.big{cursor:pointer}
+.dial .cap{font-size:11px;color:var(--muted);margin-top:-4px}
+.dial text{font-family:inherit}
+.gv{fill:var(--ink);font-weight:600}
+.gt{fill:var(--muted)}
+.needle{stroke:var(--ink)}
+.hub{fill:var(--ink)}
+.track{stroke:var(--line)}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:999px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.show{opacity:1}
 footer{color:var(--muted);font-size:12px;margin-top:18px;display:flex;gap:12px;flex-wrap:wrap}
@@ -144,6 +155,36 @@ function tempColor(t, tgt){
 }
 const fmt = (v,d=1) => v==null ? '–' : Number(v).toFixed(d).replace('.',',');
 
+// ---------- Analoogseierid ----------
+function gauge({ v, min, max, zones, marker, label, unit='', dec=0, size=150, flame=false }){
+  const W=120, cx=60, cy=60, r=46, A0=150, SW=240;
+  const ang = x => A0 + (Math.max(min, Math.min(max, x)) - min) / (max - min) * SW;
+  const pt = (a, rr) => [cx + rr*Math.cos(a*Math.PI/180), cy + rr*Math.sin(a*Math.PI/180)];
+  const arc = (a1, a2, rr) => { const [x1,y1]=pt(a1,rr), [x2,y2]=pt(a2,rr); return `M${x1.toFixed(2)},${y1.toFixed(2)} A${rr},${rr} 0 ${a2-a1>180?1:0} 1 ${x2.toFixed(2)},${y2.toFixed(2)}`; };
+  let g = `<path d="${arc(A0, A0+SW, r)}" class="track" stroke-width="8" fill="none" stroke-linecap="round"/>`;
+  zones.forEach(([a,b,c]) => { if (b<=min || a>=max) return; g += `<path d="${arc(ang(a), ang(b), r)}" stroke="${c}" stroke-width="8" fill="none"/>`; });
+  // kriipsud
+  const steps = 8;
+  for (let i=0;i<=steps;i++){ const a=A0+SW*i/steps, [x1,y1]=pt(a,r-7), [x2,y2]=pt(a,r-(i%2?10:13));
+    g += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" class="track" stroke-width="1.5"/>`; }
+  // min/max sildid
+  const [lx,ly]=pt(A0, r+2), [rx,ry]=pt(A0+SW, r+2);
+  g += `<text x="${lx-2}" y="${ly+11}" font-size="8" class="gt" text-anchor="middle">${min}</text><text x="${rx+2}" y="${ry+11}" font-size="8" class="gt" text-anchor="middle">${max}</text>`;
+  // seatud väärtuse märk (kolmnurk kaare väljas)
+  if (marker != null) { const a=ang(marker), [mx,my]=pt(a,r+6), [bx1,by1]=pt(a-4,r+12), [bx2,by2]=pt(a+4,r+12);
+    g += `<polygon points="${mx.toFixed(1)},${my.toFixed(1)} ${bx1.toFixed(1)},${by1.toFixed(1)} ${bx2.toFixed(1)},${by2.toFixed(1)}" class="hub"><title>seatud ${fmt(marker,1)}${unit}</title></polygon>`; }
+  // osuti
+  if (v != null) { const a=ang(v), [nx,ny]=pt(a,r-6), [t1x,t1y]=pt(a+90,2.6), [t2x,t2y]=pt(a-90,2.6), [ex,ey]=pt(a+180,8);
+    g += `<polygon points="${nx.toFixed(1)},${ny.toFixed(1)} ${t1x.toFixed(1)},${t1y.toFixed(1)} ${ex.toFixed(1)},${ey.toFixed(1)} ${t2x.toFixed(1)},${t2y.toFixed(1)}" class="hub" opacity=".9"/>
+          <circle cx="${cx}" cy="${cy}" r="4.5" class="hub"/><circle cx="${cx}" cy="${cy}" r="1.8" fill="var(--card)"/>`; }
+  g += `<text x="${cx}" y="${cy+30}" text-anchor="middle" font-size="${size>=120?17:15}" class="gv">${v==null?'–':fmt(v,dec)}${unit}${flame?'🔥':''}</text>`;
+  return `<svg viewBox="0 0 ${W} 100" width="${size}" height="${size*100/W}" role="img" aria-label="${esc(label)} ${v==null?'':fmt(v,dec)}${unit}">${g}</svg>`;
+}
+function tempZones(tgt){
+  if (tgt == null) return [[-30,0,'#3b82f6'],[0,15,'#38bdf8'],[15,25,'#16a34a'],[25,40,'#f97316']];
+  return [[-30,tgt-1,'#3b82f6'],[tgt-1,tgt+1,'#16a34a'],[tgt+1,tgt+2.5,'#f97316'],[tgt+2.5,60,'#dc2626']];
+}
+
 function roomCard(z){
   const ds = Object.values(devices).filter(d => d.zone === z.id);
   if (!ds.length) return '';
@@ -157,17 +198,19 @@ function roomCard(z){
   const dims = lights.filter(d => cap(d,'dim')!=null);
   const spk = ds.filter(d => d.class==='speaker');
   const onCount = lights.filter(d => cap(d,'onoff')).length;
-  const pct = t==null||tgt==null ? 0 : Math.max(8, Math.min(100, 50 + (t-tgt)*15));
+  const outdoor = !th && /terass|õu|väli/i.test(z.name);
 
   return `<section class="room">
     <div class="rhead">
       <div><div class="rname">${esc(z.name)}</div>
         <div class="rsub">${lights.length ? (onCount ? `💡 ${onCount} põleb` : 'tuled kustus') : ''}</div></div>
-      ${t!=null ? `<div class="temp" title="Näita graafikut" onclick="graph('${z.id}')"><div class="big">${fmt(t)}°${heating?'<span class="flame" title="Küte töötab">🔥</span>':''}</div>
-        ${tgt!=null ? `<div class="tgt">seatud ${fmt(tgt)}°</div>` : ''}</div>` : ''}
     </div>
-    ${t!=null && tgt!=null ? `<div class="bar"><i style="width:${pct}%;background:${tempColor(t,tgt)}"></i></div>` : ''}
-    ${(hum!=null||co2!=null) ? `<div class="stat">${hum!=null?`💧 ${fmt(hum,0)}%`:''}${co2!=null?`<span>CO₂ ${fmt(co2,0)} ppm</span>`:''}</div>` : ''}
+    ${t!=null ? `<div class="dials">
+      <div class="dial big" title="Näita graafikut" onclick="graph('${z.id}')">${gauge({ v:t, min: outdoor?-25:14, max: outdoor?35:30, zones: tempZones(tgt), marker: tgt, label:'Temperatuur', unit:'°', dec:1, size:150, flame:heating })}
+        <div class="cap">${tgt!=null ? `seatud ${fmt(tgt)}°` : 'temperatuur'}</div></div>
+      ${hum!=null ? `<div class="dial">${gauge({ v:hum, min:0, max:100, zones:[[0,30,'#f97316'],[30,60,'#16a34a'],[60,100,'#3b82f6']], label:'Niiskus', unit:'%', size:84 })}<div class="cap">niiskus</div></div>` : ''}
+      ${co2!=null ? `<div class="dial">${gauge({ v:co2, min:400, max:2000, zones:[[400,800,'#16a34a'],[800,1200,'#f5b301'],[1200,2000,'#dc2626']], label:'CO2', size:84 })}<div class="cap">CO₂ ppm</div></div>` : ''}
+    </div>` : ''}
     ${lights.length ? `<div class="chips">${lights.map(d => `<button class="chip ${cap(d,'onoff')?'on':''} ${d.available===false?'off-line':''}" onclick="setCap('${d.id}','onoff',${!cap(d,'onoff')})">${cap(d,'onoff')?'💡':'○'} ${esc(d.name.trim())}${cap(d,'dim')!=null && cap(d,'onoff')?` · ${Math.round(cap(d,'dim')*100)}%`:''}</button>`).join('')}</div>` : ''}
     ${dims.filter(d=>cap(d,'onoff')).map(d => `<div class="dimrow"><span>${esc(d.name.trim())}</span>
         <input type="range" min="1" max="100" value="${Math.round(cap(d,'dim')*100)}" onchange="setCap('${d.id}','dim',this.value/100)"></div>`).join('')}
