@@ -270,6 +270,17 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
 .legend i{display:inline-block;width:12px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
 .legend b{color:var(--ink)}
 .chart svg{width:100%;height:auto;display:block}
+.colorctl{margin:6px 0 4px;padding:10px 12px;background:var(--surface2);border-radius:14px}
+.swatches{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+.swatches button{width:28px;height:28px;border-radius:50%;border:2px solid var(--surface);box-shadow:0 0 0 1px var(--line);cursor:pointer;padding:0}
+.swatches button.on{box-shadow:0 0 0 2px var(--accent)}
+input.hue::-webkit-slider-runnable-track{background:linear-gradient(90deg,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00)}
+input.hue::-moz-range-track{background:linear-gradient(90deg,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00)}
+input.hue::-moz-range-progress{background:transparent}
+input.satr::-moz-range-progress{background:transparent}
+input.satr::-webkit-slider-runnable-track{background:linear-gradient(90deg,#e5e7eb,var(--a))}
+input.satr::-moz-range-track{background:linear-gradient(90deg,#e5e7eb,var(--a))}
+.colorctl .dot{width:18px;height:18px;border-radius:50%;flex:none;box-shadow:0 0 0 1px var(--line)}
 .srclist{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}
 .srcitem{display:flex;align-items:center;gap:10px;text-align:left;background:var(--surface2);border:1px solid transparent;border-radius:14px;padding:8px 10px;color:var(--text);font:inherit;cursor:pointer}
 .srcitem:hover{border-color:var(--line)}.srcitem img,.srcitem .ph{width:40px;height:40px;border-radius:10px;object-fit:cover;flex:none;background:var(--line)}
@@ -320,7 +331,7 @@ const BASE_DEFAULT = 'https://64abf56ba13fe029d14568c5.connect.athom.com/api';
 const FLOW_AWAY = '2f9fa075-88c0-46cf-8f7c-b9a423967b4a';   // nupp „Kodunt ära"
 const ICON_ORDER = ['livingRoom','diningRoom','kitchen','default','bedroomDouble','bedroomSingle','bathroom','gym','carport','garage','garden'];
 const LAST = /garaa|terass|õu|aed/i;
-const NOT_LIGHT = /kubu|koristus|right switch/i;
+const NOT_LIGHT = /kubu|koristus|right switch|karniis/i;   // Karniis: lülitikanal ilma valgustita
 const DEMO = new URLSearchParams(location.search).has('demo');
 // Ventilatsiooni (WOLF) loogikamuutujad – loetakse ükshaaval ID järgi, mitte kogu nimekirja (seal on ka paroole)
 const VARS = { mode:'237a89ad-f038-4916-b7ad-a72ff18a3977', sup:'e4d1ecdd-a06c-4c6e-ae15-4b1308bd1e86', ext:'53e3c371-49f3-4e3b-877b-2fe6c3c65070',
@@ -643,7 +654,23 @@ function lightTile(d, withRoom){
 }
 function dimmers(ls){
   return ls.filter(d => cap(d,'dim')!=null && cap(d,'onoff')).map(d => { const v = Math.round(cap(d,'dim')*100);
-    return `<div class="slider"><span>${esc(d.name.trim())}</span><input type="range" min="1" max="100" value="${v}" ${rangeStyle(v,100,'var(--amber)')} onchange="setCap('${d.id}','dim',this.value/100)"><b style="min-width:36px;text-align:right">${v}%</b></div>`; }).join('');
+    return `<div class="slider"><span>${esc(d.name.trim())}</span><input type="range" min="1" max="100" value="${v}" ${rangeStyle(v,100,'var(--amber)')} onchange="setCap('${d.id}','dim',this.value/100)"><b style="min-width:36px;text-align:right">${v}%</b></div>` + colorCtl(d); }).join('');
+}
+// Värvitooni juhtimine (RGBW, nt „Lae LED riba“): eelvalikud + toon + küllastus
+const SWATCH = [['Soe valge',null,null,1],['Valge',null,null,0.5],['Külm valge',null,null,0],['Punane',0,1],['Oranž',0.07,1],['Kollane',0.15,1],['Roheline',0.33,1],['Türkiis',0.5,1],['Sinine',0.64,1],['Lilla',0.78,1],['Roosa',0.9,0.6]];
+async function setColor(id, h, sat, temp){
+  if (h == null) { if (cap(devices[id],'light_mode')!=null) await setCap(id,'light_mode','temperature'); return setCap(id,'light_temperature',temp); }
+  if (cap(devices[id],'light_mode')!=null) await setCap(id,'light_mode','color');
+  await setCap(id,'light_hue',h); return setCap(id,'light_saturation',sat);
+}
+function colorCtl(d){
+  if (cap(d,'light_hue')==null) return '';
+  const h = cap(d,'light_hue')||0, sat = cap(d,'light_saturation')??1, mode = cap(d,'light_mode'), white = mode==='temperature';
+  const css = (hh,ss,tt) => hh==null ? (tt>0.75 ? '#ffd49a' : tt>0.25 ? '#fff6e6' : '#d9e8ff') : `hsl(${Math.round(hh*360)},${Math.round(ss*100)}%,55%)`;
+  return `<div class="colorctl"><div class="swatches">${SWATCH.map(([l,hh,ss,tt]) => { const on = hh==null ? white && Math.abs((cap(d,'light_temperature')??0.5)-tt)<0.15 : !white && Math.abs(h-hh)<0.03 && Math.abs(sat-ss)<0.15;
+      return `<button title="${l}" aria-label="${l}" class="${on?'on':''}" style="background:${css(hh,ss,tt)}" onclick="setColor('${d.id}',${hh},${ss},${tt??'null'})"></button>`; }).join('')}</div>
+    <div class="slider"><span>Toon</span><input type="range" class="hue" min="0" max="360" value="${Math.round(h*360)}" onchange="setColor('${d.id}',this.value/360,${sat})"><i class="dot" style="background:${css(h,sat)}"></i></div>
+    <div class="slider"><span>Küllastus</span><input type="range" min="0" max="100" value="${Math.round(sat*100)}" style="--a:${css(h,sat)}" class="satr" onchange="setColor('${d.id}',${h},this.value/100)"><b style="min-width:36px;text-align:right">${Math.round(sat*100)}%</b></div></div>`;
 }
 async function allOff(ids){ for (const id of ids) { setCap(id,'onoff',false); await new Promise(r=>setTimeout(r,150)); } }
 // Valgus → tubade alammenüü (külgmenüüs; telefonis kiibid lehe ülaosas)
