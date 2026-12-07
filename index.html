@@ -314,7 +314,8 @@ const store = {
   del(k){ try{localStorage.removeItem(k)}catch(e){} }
 };
 // Jagamislink: …/kodu/#k=VÕTI – räsi (#) osa ei lähe GitHubi serverisse; võti salvestatakse ja eemaldatakse aadressiribalt
-(function(){ const m = location.hash.match(/^#k=([^&]+)/); if (m) { try { localStorage.setItem('homey_key', decodeURIComponent(m[1])); } catch(e){} history.replaceState(null, '', location.pathname + location.search); } })();
+// NB: räsi jäetakse aadressi alles, et iPhone'i „Lisa avakuvale“ salvestaks lingi koos võtmega (avakuva-äpil on Safarist eraldi mälu)
+(function(){ const m = location.hash.match(/^#k=([^&]+)/); if (m) { try { localStorage.setItem('homey_key', decodeURIComponent(m[1])); } catch(e){} } })();
 let KEY = store.get('homey_key'), BASE = store.get('homey_base') || BASE_DEFAULT;
 let zones = {}, devices = {}, busy = new Set(), lastOk = null, timer = null;
 
@@ -493,7 +494,7 @@ async function shareLink(){
   const url = location.origin + location.pathname + '#k=' + encodeURIComponent(KEY);
   if (!confirm('Teen lingi, mis seadistab paneeli teises telefonis/tahvlis ilma võtit küsimata.\n\nLink sisaldab API võtit – saada see ainult pereliikmele otse (nt iMessage), mitte avalikku gruppi. Jätkan?')) return;
   try {
-    if (navigator.share) { await navigator.share({ title:'Kodu paneel', text:'Ava see link oma telefonis – kodupaneel seadistub ise. Siis vali Safari jagamisnupust „Lisa avakuvale“.', url }); return; }
+    if (navigator.share) { await navigator.share({ title:'Kodu paneel', text:'Ava see link telefoni Safaris – kodupaneel seadistub ise. KOHE pärast avamist vali Safari jagamisnupust „Lisa avakuvale“ (vana ikoon kustuta enne).', url }); return; }
   } catch(e){ if (e.name === 'AbortError') return; }
   try { await navigator.clipboard.writeText(url); toast('Link kopeeritud – kleebi see sõnumisse'); }
   catch(e){ prompt('Kopeeri see link:', url); }
