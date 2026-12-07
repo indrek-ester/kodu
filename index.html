@@ -71,6 +71,9 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 /* ================= Raam: külgmenüü / alumine riba ================= */
 .shell{display:flex;min-height:100vh}
 .side{display:none}
+.roomchips{display:flex;gap:6px;overflow-x:auto;margin:0 0 12px;padding-bottom:4px;scrollbar-width:none}
+.roomchips button{flex:none;border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:999px;padding:7px 13px;font-size:12.5px;font-weight:500;display:flex;gap:6px;align-items:center}
+.roomchips button.on{background:var(--accent-soft);color:var(--accent);border-color:transparent}
 main{flex:1;min-width:0;padding:18px 16px calc(96px + env(safe-area-inset-bottom));max-width:1480px;margin:0 auto;width:100%}
 .bottom{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:20;display:flex;gap:2px;justify-content:space-between;
   background:color-mix(in srgb, var(--surface) 82%, transparent);backdrop-filter:blur(18px) saturate(1.6);-webkit-backdrop-filter:blur(18px) saturate(1.6);
@@ -80,13 +83,19 @@ main{flex:1;min-width:0;padding:18px 16px calc(96px + env(safe-area-inset-bottom
 .bottom button.on{color:var(--accent);background:var(--accent-soft)}
 @media (min-width:900px){
   .bottom{display:none}
-  .side{display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh;width:220px;flex:none;padding:22px 14px;border-right:1px solid var(--line);
+  .side{display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh;overflow-y:auto;width:220px;flex:none;padding:22px 14px;border-right:1px solid var(--line);
     background:color-mix(in srgb, var(--surface) 55%, transparent);backdrop-filter:blur(12px)}
   .side .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;padding:4px 10px 18px}
   .side .brand .logo{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:linear-gradient(135deg,var(--accent),var(--violet));color:#fff}
   .side button.nav{border:0;background:transparent;display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:14px;color:var(--muted);font-weight:500;text-align:left}
   .side button.nav:hover{background:var(--surface2);color:var(--ink)}
   .side button.nav.on{background:var(--accent-soft);color:var(--accent)}
+  .subnav{display:flex;flex-direction:column;gap:1px;margin:2px 0 6px 30px;padding-left:10px;border-left:1px solid var(--line)}
+  .subnav button{border:0;background:transparent;text-align:left;padding:7px 10px;border-radius:10px;font-size:13px;color:var(--muted);display:flex;justify-content:space-between;align-items:center}
+  .subnav button:hover{background:var(--surface2);color:var(--ink)}.subnav button.on{background:var(--accent-soft);color:var(--accent);font-weight:500}
+  .subnav i,.roomchips i{font-style:normal;font-size:11px;background:#f59e0b;color:#fff;border-radius:999px;padding:0 6px;min-width:18px;text-align:center}
+  .roomchips{display:none}
+
   .side .grow{flex:1}
   main{padding:26px 30px 40px}
 }
@@ -467,7 +476,7 @@ function setView(v){ VIEW = v; store.set('vaade', v); if ((v==='nupud'||v==='ohk
 
 function navs(){
   $('#side').innerHTML = `<div class="brand"><span class="logo">${icon('home',18)}</span>${esc(Object.values(zones).find(z=>!z.parent)?.name || 'Kodu')}</div>
-    ${VIEWS.map(([k,l,ic]) => `<button class="nav ${VIEW===k?'on':''}" onclick="setView('${k}')">${icon(ic)}${l}</button>`).join('')}
+    ${VIEWS.map(([k,l,ic]) => `<button class="nav ${VIEW===k&&!(k==='valgus'&&LROOM)?'on':''}" onclick="${k==='valgus'?'LROOM=\'\';':''}setView('${k}')">${icon(ic)}${l}</button>` + (k==='valgus' && VIEW==='valgus' ? `<div class="subnav">${lightRooms().map(([z,ls]) => { const n = ls.filter(d=>cap(d,'onoff')).length; return `<button class="${LROOM===z.id?'on':''}" onclick="setLRoom('${z.id}')">${esc(z.name)}${n?`<i>${n}</i>`:''}</button>`; }).join('')}</div>` : '')).join('')}
     <div class="grow"></div>
     <button class="nav" onclick="cycleTheme()">${icon(THEME==='dark'?'moon':THEME==='light'?'sun':'auto')}Teema: ${THEME==='auto'?'automaatne':THEME==='light'?'hele':'tume'}</button>`;
   $('#bottom').innerHTML = VIEWS.map(([k,l,ic]) => `<button class="${VIEW===k?'on':''}" onclick="setView('${k}')">${icon(ic,21)}<span>${l}</span></button>`).join('');
@@ -637,11 +646,18 @@ function dimmers(ls){
     return `<div class="slider"><span>${esc(d.name.trim())}</span><input type="range" min="1" max="100" value="${v}" ${rangeStyle(v,100,'var(--amber)')} onchange="setCap('${d.id}','dim',this.value/100)"><b style="min-width:36px;text-align:right">${v}%</b></div>`; }).join('');
 }
 async function allOff(ids){ for (const id of ids) { setCap(id,'onoff',false); await new Promise(r=>setTimeout(r,150)); } }
+// Valgus → tubade alammenüü (külgmenüüs; telefonis kiibid lehe ülaosas)
+let LROOM = '';
+function lightRooms(){ return roomsSorted().map(z => [z, devsIn(z).filter(isLight)]).filter(([,ls]) => ls.length); }
+function setLRoom(id){ LROOM = LROOM===id ? '' : id; VIEW = 'valgus'; render(); window.scrollTo({top:0,behavior:'smooth'}); }
 function lightsView(){
-  const rooms = roomsSorted().map(z => [z, devsIn(z).filter(isLight)]).filter(([,ls]) => ls.length);
+  const allRooms = lightRooms();
+  if (LROOM && !allRooms.some(([z]) => z.id===LROOM)) LROOM = '';
+  const rooms = LROOM ? allRooms.filter(([z]) => z.id===LROOM) : allRooms;
+  const chips = `<div class="roomchips"><button class="${LROOM?'':'on'}" onclick="setLRoom('')">Kõik toad</button>${allRooms.map(([z,ls]) => { const n = ls.filter(d=>cap(d,'onoff')).length; return `<button class="${LROOM===z.id?'on':''}" onclick="setLRoom('${z.id}')">${esc(z.name)}${n?` <i>${n}</i>`:''}</button>`; }).join('')}</div>`;
   const onIds = rooms.flatMap(([,ls]) => ls.filter(d=>cap(d,'onoff')).map(d=>d.id));
   const watts = rooms.flatMap(([,ls]) => ls).filter(d => cap(d,'onoff')).reduce((s,d) => s + (cap(d,'measure_power')||0), 0);
-  return `<div class="sec"><h2>${onIds.length ? onIds.length + ' tuld põleb' : 'Kõik tuled on kustus'}${watts ? ` <span class="muted" style="font-weight:400">· ${Math.round(watts)} W</span>` : ''}</h2>
+  return chips + `<div class="sec"><h2>${LROOM ? esc(rooms[0][0].name) + ' · ' : ''}${onIds.length ? onIds.length + ' tuld põleb' : 'Kõik tuled on kustus'}${watts ? ` <span class="muted" style="font-weight:400">· ${Math.round(watts)} W</span>` : ''}</h2>
       ${onIds.length?`<button class="btn sm" onclick="allOff(${JSON.stringify(onIds).replace(/"/g,"'")})">${icon('power',15)}Kustuta kõik</button>`:''}</div>
     <div class="grid">${rooms.map(([z,ls]) => { const on = ls.filter(d=>cap(d,'onoff')).map(d=>d.id); return `<section class="card">
       <div class="ch"><h3>${esc(z.name)}</h3>${on.length?`<button class="btn sm ghost" onclick="allOff(${JSON.stringify(on).replace(/"/g,"'")})">Kustuta</button>`:`<span class="muted" style="font-size:12px">kustus</span>`}</div>
