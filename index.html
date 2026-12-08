@@ -730,6 +730,10 @@ function heatView(){
     <div class="sec"><h2>Küte ja elekter kõrvuti</h2><span class="muted">õues, põranda pealevool/tagasivool ja maja elektritarve</span></div>
     <section class="card"><div id="heinline" class="chart"><p class="skel">Laen graafikut…</p></div></section>`;
 }
+// NIBE väljad: vana äpp (com.galcar.nibe: capability_N) ja ametlik myUplink (com.myuplink: measure_temperature.*)
+const NIBE_KEYS = { supply:['capability_1','measure_temperature.supply4'], ret:['capability_2','measure_temperature.return14'],
+  out:['capability_0','measure_temperature'], hw:['capability_3','measure_temperature.hw6'] };
+const nibeKey = (d, role) => d ? (NIBE_KEYS[role].find(k => d.capabilitiesObj?.[k]) || NIBE_KEYS[role][0]) : NIBE_KEYS[role][0];
 function floorCard(){
   const nibe = all().find(d => /nibe/i.test(d.name) || /nibe/i.test(d.driverId||''));
   if (!nibe) return '';
@@ -739,8 +743,8 @@ function floorCard(){
   return `<section class="card pad-lg">
     ${nibe.available===false ? `<div class="note r">⚠ NIBE ühendus Homeys on maas – näidud seisuga ${esc(new Date(last).toLocaleString('et-EE',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'}))}.</div>` : ''}
     <div class="ch"><div class="t"><span class="ic" style="background:color-mix(in srgb,var(--orange) 15%,transparent);color:var(--orange)">${icon('flame')}</span><h3>Põrandaküte · NIBE soojuspump</h3></div>
-      <span class="mode">režiim: ${esc(NIBE_MODE[c('smart_home_mode')] || c('smart_home_mode') || '–')}</span></div>
-    <div class="vals">${v(c('capability_1'),'pealevool põrandasse','var(--orange)')}${v(c('capability_2'),'tagasivool','var(--violet)')}${v(c('capability_0'),'õues (NIBE andur)','var(--blue)')}${v(c('capability_3'),'soe vesi (paagi ülaosa)','var(--red)')}</div></section>`;
+      ${c('smart_home_mode')!=null ? `<span class="mode">režiim: ${esc(NIBE_MODE[c('smart_home_mode')] || c('smart_home_mode'))}</span>` : ''}</div>
+    <div class="vals">${v(c(nibeKey(nibe,'supply')),'pealevool põrandasse','var(--orange)')}${v(c(nibeKey(nibe,'ret')),'tagasivool','var(--violet)')}${v(c(nibeKey(nibe,'out')),'õues (NIBE andur)','var(--blue)')}${v(c(nibeKey(nibe,'hw')),'soe vesi (paagi ülaosa)','var(--red)')}</div></section>`;
 }
 
 // ---------- Kütteseadmed: NIBE (maa/õhk-vesi) + Mitsubishi õhksoojuspumbad (MELCloud) ----------
@@ -766,7 +770,7 @@ function unitsSection(){
     </section>`; };
   return `<div class="sec"><h2>Kütteseadmed</h2><span class="muted">soojuspumbad</span></div>
     ${nibe ? '' : `<section class="card pad-lg"><div class="ch"><div class="t"><span class="ic" style="background:color-mix(in srgb,var(--orange) 15%,transparent);color:var(--orange)">${icon('flame')}</span><div><h3>NIBE soojuspump</h3><div class="muted" style="font-size:12px">pealevool, tagasivool, soe vesi, režiim</div></div></div><span class="pill">pole Homeys</span></div>
-      <p class="muted" style="margin:6px 0 0;font-size:13px">NIBE seade on Homeyst eemaldatud. Lisa see uuesti: Homey äpp → <b>Seadmed → + → Nibe MyUplink</b>. Siis ilmuvad siia põranda pealevool/tagasivool, soe vesi ja režiim.</p></section>`}
+      <p class="muted" style="margin:6px 0 0;font-size:13px">NIBE seade on Homeyst eemaldatud. Lisa see uuesti: Homey äpp → <b>Seadmed → + → myUplink → NIBE</b>. Siis ilmuvad siia põranda pealevool/tagasivool, soe vesi ja režiim.</p></section>`}
     <div class="grid">${acs.map(card).join('')}</div>`;
 }
 
@@ -824,7 +828,7 @@ async function heatEnergy(res = HE_RES){
   const nibe = all().find(d => /nibe/i.test(d.name) || /nibe/i.test(d.driverId||'')), out = outdoorDev();
   const { pv, bat, grid } = energyDevs();
   const get = (d,c) => d ? logEntries(d.id,c,res).catch(()=>[]) : Promise.resolve([]);
-  const [o, sup, ret, pvP, gP, bP] = await Promise.all([get(out,'measure_temperature'), get(nibe,'capability_1'), get(nibe,'capability_2'),
+  const [o, sup, ret, pvP, gP, bP] = await Promise.all([get(out,'measure_temperature'), get(nibe,nibeKey(nibe,'supply')), get(nibe,nibeKey(nibe,'ret')),
     get(pv,'measure_power.dc_solar'), get(grid,'measure_power'), get(bat,'measure_power')]);
   const pvM = new Map(pvP.map(p => [p.t, p.v])), bM = new Map(bP.map(p => [p.t, p.v]));
   const house = gP.map(p => ({ t:p.t, v: Math.max(0, (p.v + (pvM.get(p.t)||0) - (bM.get(p.t)||0)) / 1000) }));
