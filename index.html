@@ -1135,17 +1135,19 @@ async function removeHouseImg(){
   try { await imgRun({ a:'del', k:'paev' }); await imgRun({ a:'del', k:'oo' }); setImg('paev',''); setImg('oo',''); render(); } catch(e){ toast('Ei õnnestunud: ' + e.message); }
 }
 // Indreku pildid (1670×942, päev/öö) – valged kastid (Päikesepaneelid, Akupank, Maja tarbimine, Väline elektrikilp) on pildil endal.
-// Paneel lisab: numbrid kastide tühjale väljale + liikuv kaabeldus komponentide vahel. Akupank = hübriidinverter (kõik voolud läbi selle).
+// Paneel lisab: numbrid kastide tühjale väljale + liikuvad täpid pildil olevatele juhtmetele (paneelid/aku → inverter → jaotuspunkt → maja/elektrikilp).
 function photoScene(pvW, batW, soc, gridW, load, night){
   applyHouseImg();
+  // juhtmed on pildil endal (tsüaan) – paneel lisab neile ainult liikuvad täpid. Suund: tee algus → lõpp = „edasi“.
   const W = {
-    solar: 'M595,258 L604,334 L604,440',                  // paneelid → räästas → akupank
-    home:  'M622,494 L700,522 L830,522',                  // akupank → maja
-    grid:  'M1234,482 L1010,498 L742,498 L636,474',       // väline elektrikilp → akupank
+    solar: 'M597,262 L700,262 Q725,264 725,290 L725,428',   // paneelid → inverter
+    bat:   'M698,460 L632,460',                             // inverter → akupank (laeb)
+    inv:   'M752,460 L860,460',                             // inverter → jaotuspunkt
+    home:  'M875,476 L875,627',                             // jaotuspunkt → maja
+    grid:  'M1230,460 L891,460',                            // elektrikilp → jaotuspunkt (ostan)
   };
-  const base = night ? 'rgba(255,255,255,.28)' : 'rgba(15,23,42,.30)';
-  const flow = (k, w, color, rev) => `<path d="${W[k]}" class="base" stroke="${base}" stroke-width="5"/>` +
-    (Math.abs(w||0) < 30 ? '' : `<path d="${W[k]}" class="live ${rev?'rev':''}" stroke="${color}" color="${color}" style="stroke-width:${Math.min(12, 6 + Math.abs(w)/700)}px;animation-duration:${Math.max(0.35, 1.6 - Math.abs(w)/4000)}s"/>`);
+  const flow = (k, w, color, rev) => Math.abs(w||0) < 30 ? '' : `<path d="${W[k]}" class="live ${rev?'rev':''}" stroke="${color}" color="${color}" style="stroke-width:${Math.min(13, 7 + Math.abs(w)/800)}px;animation-duration:${Math.max(0.35, 1.6 - Math.abs(w)/4000)}s"/>`;
+  const invW = (pvW||0) - (batW||0);   // inverteri vahelduvvoolu pool: + annab majja/võrku, − võtab võrgust (aku laeb)
   const batTxt = batW==null ? '' : batW>30 ? 'laeb ' + kw(batW) : batW<-30 ? 'annab ' + kw(-batW) : 'ootel';
   const gridTxt = gridW==null ? '' : gridW>30 ? 'ostan' : gridW<-30 ? 'müün' : '';
   const pvTxt = (pvW||0) < 30 ? (night ? 'öö' : '') : '';
@@ -1154,8 +1156,10 @@ function photoScene(pvW, batW, soc, gridW, load, night){
   return `<div class="photo wide ${night?'n':''}" role="img" aria-label="Energiavoog: päike ${kw(pvW)}, maja ${kw(load)}, aku ${fmt(soc,0)}%, võrk ${kw(gridW)}">
     <svg class="cab" viewBox="0 0 1670 942" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
       ${flow('solar', pvW, '#f59e0b', false)}
-      ${flow('home', load, '#8b5cf6', false)}
-      ${flow('grid', gridW, '#0ea5e9', (gridW||0) < 0)}
+      ${flow('bat', batW, '#22c55e', (batW||0) < 0)}
+      ${flow('inv', invW, '#facc15', invW < 0)}
+      ${flow('home', load, '#a78bfa', false)}
+      ${flow('grid', gridW, '#38bdf8', (gridW||0) < 0)}
       ${val(226, 157, kw(pvW), pvTxt, '#d97706')}
       ${val(360, 713, soc!=null ? fmt(soc,0)+'%' : '–', batTxt, '#16a34a')}
       ${val(954, 713, kw(load), '', '#7c3aed')}
