@@ -764,13 +764,49 @@ function nibeCompressor(nibe){
     ${isNaN(dm)?'':`<div class="v"><b>${fmt(dm,0)}<small> DM</small></b><span>kraadminutid</span></div>`}</div>
     <p class="legend-s">Kraadminutid = kütte „võlg“: mida negatiivsem, seda rohkem maja sooja vajab. Kompressor käivitub tavaliselt umbes −60 juures, lisaküte palju hiljem. Andmed uuenevad iga 5 min.</p>`;
 }
+// NIBE logija (HomeyScript „NIBE logija“ + flow iga 5 min) kirjutab need Homey muutujad → Insights ajalugu alates 08.12.2026
+const NIBE_VARS = { hz:'2883268c-1653-42f7-9f35-11e983db34e8', dm:'104c20b5-eb28-461e-ab9c-6089c47cfd75', add:'46dd8556-09e9-4017-94a5-601b1dd2e3d1', hw:'b092871e-7147-482f-b3b9-037c7c5d9413' };
+async function varEntries(id, res){
+  if (DEMO) return [];
+  const u = 'homey:manager:logic';
+  try { const j = await api(`/manager/insights/log/${u}/${u}:${id}/entry?resolution=${res}`);
+    return (j.values||[]).filter(p => p.v != null).map(p => ({ t: new Date(p.t).getTime(), v: p.v })); } catch(e){ return []; }
+}
+function runStats(pts){ // eeldab ühtlaseid ajasamme
+  if (pts.length < 2) return null;
+  const steps = pts.slice(1).map((p,i) => p.t - pts[i].t).sort((a,b)=>a-b), step = steps[steps.length>>1];
+  let on = 0, starts = 0, hzSum = 0;
+  pts.forEach((p,i) => { if (p.v > 0) { on++; hzSum += p.v; if (i>0 && !(pts[i-1].v > 0)) starts++; } });
+  return { hours: on*step/3600e3, starts, avgHz: on ? hzSum/on : 0, span: pts.length*step/3600e3 };
+}
+async function nibeCompStats(){
+  const [hz, add, hw, hz7] = await Promise.all([varEntries(NIBE_VARS.hz,'last24Hours'), varEntries(NIBE_VARS.add,'last24Hours'), varEntries(NIBE_VARS.hw,'last24Hours'), varEntries(NIBE_VARS.hz,'last7Days')]);
+  const r = runStats(hz); if (!r || r.span < 1) return '<p class="muted" style="font-size:13px;margin:8px 0 0">Kompressori ajalugu kogutakse (alates 08.12, iga 5 min) – töötunnid ja käivitused ilmuvad siia mõne tunni pärast.</p>';
+  const a = runStats(add), w = runStats(hw);
+  const pct = Math.round(r.hours / r.span * 100);
+  // 7 päeva töötunnid päevade kaupa
+  const days = new Map(); const st7 = hz7.length>1 ? (hz7[1].t-hz7[0].t)/3600e3 : 0;
+  hz7.forEach(p => { const k = new Date(p.t).toLocaleDateString('et-EE',{weekday:'short',day:'numeric',month:'numeric'}); days.set(k, (days.get(k)||0) + (p.v>0 ? st7 : 0)); });
+  const dl = [...days.entries()], dmax = Math.max(1, ...dl.map(x=>x[1]));
+  const bars = dl.length > 1 ? `<h4 style="margin:14px 0 6px;font-size:13px;font-weight:600">Kompressori töötunnid päevas</h4>
+    <div style="display:flex;gap:6px;align-items:flex-end;height:90px">${dl.map(([k,h]) => `<div style="flex:1;text-align:center;font-size:11px;color:var(--muted)"><div style="font-weight:600;color:var(--text)">${fmt(h,1)}</div><div style="height:${Math.max(2,Math.round(h/dmax*55))}px;background:var(--green);border-radius:6px;margin:3px 0"></div>${esc(k)}</div>`).join('')}</div>` : '';
+  return `<div class="vals" style="margin-top:10px">
+    <div class="v"><b style="color:var(--green)">${fmt(r.hours,1)}<small> h</small></b><span>kompressor töötas (${pct}% ajast)</span></div>
+    <div class="v"><b>${r.starts}×</b><span>käivitusi</span></div>
+    <div class="v"><b>${fmt(r.avgHz,0)}<small> Hz</small></b><span>keskmine sagedus töötades</span></div>
+    ${w?`<div class="v"><b style="color:var(--red)">${fmt(w.hours,1)}<small> h</small></b><span>sooja vee tegemine</span></div>`:''}
+    ${a?`<div class="v"><b style="${a.hours>0?'color:var(--red)':''}">${fmt(a.hours,1)}<small> h</small></b><span>elektriline lisaküte</span></div>`:''}</div>
+    ${r.starts > 0 && r.hours/r.starts < 0.5 ? '<p class="legend-s">⚠ Lühikesed töötsüklid (alla 30 min käivituse kohta) kulutavad kompressorit – tasub kontrollida kütte­kõverat/kraadminutite seadeid.</p>' : ''}
+    <p class="legend-s">Mõõdetud ${fmt(r.span,0)} h jooksul, 5-min täpsusega.</p>${bars}`;
+}
 async function nibeStats(){
   const box = document.getElementById('nibestats'); if (!box) return;
   const nibe = all().find(d => /nibe/i.test(d.name) || /nibe/i.test(d.driverId||'')); if (!nibe) return;
   const g = k => logEntries(nibe.id, k, 'last24Hours').catch(()=>[]);
   const [sup, ret, hw, out] = await Promise.all([g(nibeKey(nibe,'supply')), g(nibeKey(nibe,'ret')), g(nibeKey(nibe,'hw')), g(nibeKey(nibe,'out'))]);
   const el = document.getElementById('nibestats'); if (!el) return;
-  if (sup.length < 6) { el.innerHTML = '<p class="muted" style="font-size:13px;margin:0">Andmeid kogutakse alles (NIBE lisati uuesti 08.12) – analüüs ilmub mõne tunni pärast.</p>'; return; }
+  const comp = await nibeCompStats();
+  if (sup.length < 6) { el.innerHTML = '<p class="muted" style="font-size:13px;margin:0">Temperatuuride ajalugu kogutakse alles (NIBE lisati uuesti 08.12) – analüüs ilmub mõne tunni pärast.</p>' + comp; return; }
   const avg = a => a.reduce((x,p)=>x+p.v,0)/a.length, mn = a => Math.min(...a.map(p=>p.v)), mx = a => Math.max(...a.map(p=>p.v));
   const rM = new Map(ret.map(p=>[p.t,p.v])); const dts = sup.filter(p=>rM.has(p.t)).map(p=>p.v-rM.get(p.t));
   const dt = dts.length ? dts.reduce((a,b)=>a+b,0)/dts.length : null;
@@ -786,7 +822,7 @@ async function nibeStats(){
     ${dt==null?'':`<div class="v"><b>${fmt(dt,1)}°</b><span>pealevool − tagasivool</span></div>`}
     ${out.length?`<div class="v"><b style="color:var(--blue)">${fmt(avg(out),1)}°</b><span>õues keskmiselt</span></div>`:''}
     ${hw.length?`<div class="v"><b style="color:var(--red)">${loads}×</b><span>sooja vee laadimist</span></div>`:''}</div>
-    ${dtNote?`<p class="legend-s">ΔT: ${dtNote}.</p>`:''}`;
+    ${dtNote?`<p class="legend-s">ΔT: ${dtNote}.</p>`:''}${comp}`;
 }
 
 // ---------- Kütteseadmed: NIBE (maa/õhk-vesi) + Mitsubishi õhksoojuspumbad (MELCloud) ----------
