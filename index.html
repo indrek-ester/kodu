@@ -1315,6 +1315,7 @@ async function loadEnergyToday(){
   if ([ETODAY.sol, ETODAY.imp, ETODAY.exp, ETODAY.chg, ETODAY.dis].every(v => v==null)) ETODAY_TS = Date.now() - 4.5*60e3;   // ebaõnnestus → proovi 30 s pärast uuesti
   if (['energia','ylevaade'].includes(VIEW)) render();
 }
+let ETAB = 'kwh';
 function energyToday(){
   const e = ETODAY; const { pv } = energyDevs();
   const k = v => v==null ? '–' : fmt(v,1) + '<small> kWh</small>';
@@ -1324,29 +1325,34 @@ function energyToday(){
   const house = e && ![e.sol, e.imp].some(v => v==null) ? e.sol + e.imp - (e.exp||0) + (e.dis||0) - (e.chg||0) : null;
   const self = house && sol!=null ? Math.min(100, Math.max(0, (1 - (e.imp||0)/house) * 100)) : null;
   const m = e?.eur;
-  return `<div class="muted" style="font-size:12px;margin-bottom:8px">Täna alates südaööst</div><div class="etoday">
+  const tabs = [['kwh','Energia'], ...(m ? [['raha','Raha'],['hind','Börsihind']] : [])];
+  if (!tabs.some(t => t[0]===ETAB)) ETAB = 'kwh';
+  const kwhHtml = `<div class="etoday">
     <div><b style="color:#f59e0b">${k(sol)}</b><span>päikesest</span></div>
     <div><b>${k(house)}</b><span>maja tarbis</span></div>
     <div><b style="color:var(--red)">${k(e?.imp)}</b><span>ostetud võrgust</span></div>
     <div><b style="color:var(--green)">${k(e?.exp)}</b><span>müüdud võrku</span></div>
     <div><b>${e?.chg==null?'–':fmt(e.chg,1)} / ${k(e?.dis)}</b><span>aku laetud / antud</span></div>
     ${self!=null ? `<div><b>${fmt(self,0)}<small> %</small></b><span>omavarustatus</span></div>` : ''}
-  </div>
-  ${m ? (() => {
+  </div>`;
+  const moneyHtml = !m ? '' : (() => {
     const hh = t => t==null ? '' : new Date(t).toLocaleTimeString('et-EE',{hour:'2-digit',minute:'2-digit'});
     const cmp = m.now==null || m.avg==null ? '' : m.now < m.avg*0.85 ? 'odavam kui päeva keskmine – hea aeg tarbida' : m.now > m.avg*1.15 ? 'kallim kui päeva keskmine – tasub oodata' : 'umbes päeva keskmine';
-    return `<div class="muted" style="font-size:12px;margin:14px 0 8px">Raha täna</div><div class="etoday money">
+    return { raha: `<div class="etoday money">
     <div><b style="color:var(--red)">${eu(m.buy)}</b><span>maksin ostetud elektri eest</span><em>${e?.imp!=null ? fmt(e.imp,1)+' kWh võrgust × tunni börsihind' : 'võrgust ostetud kWh × börsihind'}</em></div>
     <div><b style="color:var(--green)">${eu(m.sell)}</b><span>teenisin müügist</span><em>${e?.exp!=null ? fmt(e.exp,1)+' kWh võrku müüdud' : 'võrku müüdud elekter'}</em></div>
     <div><b>${eu(m.net)}</b><span>elekter maksis kokku</span><em>ostetud − müüdud</em></div>
     <div><b style="color:#f59e0b">${eu(m.saved)}</b><span>päike hoidis kokku</span><em>${m.solUsedKwh!=null ? fmt(m.solUsedKwh,1)+' kWh oma päikest kasutatud' : 'oma päikeseenergia, mida ei pidanud ostma'}</em></div>
-  </div>
-  <div class="muted" style="font-size:12px;margin:14px 0 8px">Elektri börsihind täna <span style="opacity:.8">(sent kWh kohta, koos KM-iga)</span></div><div class="etoday money">
+  </div><div class="muted" style="font-size:11px;margin-top:6px">Börsihind (Elering) + KM 24 %. Võrgutasu ja elemüüja marginaal pole sees – päris arve on suurem. Müügitulu ilma KM-ita.</div>`,
+    hind: `<div class="muted" style="font-size:11.5px;margin-bottom:8px">sent kWh kohta, koos KM-iga</div><div class="etoday money">
     <div><b>${ct(m.now)}<small> s</small></b><span>praegu</span><em>${cmp}</em></div>
     <div><b>${ct(m.avg)}<small> s</small></b><span>päeva keskmine</span></div>
     <div><b style="color:var(--green)">${ct(m.min)}<small> s</small></b><span>odavaim</span><em>kell ${hh(m.minAt)}</em></div>
     <div><b style="color:var(--red)">${ct(m.max)}<small> s</small></b><span>kalleim</span><em>kell ${hh(m.maxAt)}</em></div>
-  </div><div class="muted" style="font-size:11px;margin-top:6px">Arvestatud Eleringi börsihinnaga + KM 24 %. Võrgutasu ja elemüüja marginaal pole sees – päris arve on suurem. Müügitulu ilma KM-ita.</div>`; })() : ''}`;
+  </div>` }; })();
+  return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px"><span class="muted" style="font-size:12px">Täna alates südaööst</span>
+    <div class="seg" style="margin:0">${tabs.map(([k,l]) => `<button class="${ETAB===k?'on':''}" onclick="ETAB='${k}';render()">${l}</button>`).join('')}</div></div>
+    ${ETAB==='raha' ? moneyHtml.raha : ETAB==='hind' ? moneyHtml.hind : kwhHtml}`;
 }
 
 // ================= GRAAFIKUD =================
