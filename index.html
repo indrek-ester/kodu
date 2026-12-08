@@ -164,6 +164,8 @@ main{flex:1;min-width:0;padding:18px 16px calc(96px + env(safe-area-inset-bottom
 .etoday div{background:var(--surface2);border-radius:14px;padding:10px 12px}
 .etoday b{display:block;font-size:17px;font-weight:600}
 .etoday span{font-size:11.5px;color:var(--muted)}
+.etoday em{display:block;font-style:normal;font-size:10.5px;line-height:1.35;color:var(--muted);opacity:.85;margin-top:3px}
+.etoday.money{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
 .kv small,.etoday small{font-size:12px;font-weight:500;color:var(--muted)}
 .socbar{height:8px;border-radius:8px;background:var(--track);overflow:hidden;margin-top:6px}
 .socbar i{display:block;height:100%;border-radius:8px;background:linear-gradient(90deg,var(--green),#4ade80)}
@@ -1306,7 +1308,9 @@ async function loadEnergyToday(){
     const now = priceAt(P, Date.now()), today = P.map(p => p[1]);
     ETODAY.eur = { buy, sell, net: buy!=null ? buy - (sell||0) : null, saved: solUsed!=null ? Math.max(0, solUsed) : null,
       now: now!=null ? now*KM : null, avg: today.length ? today.reduce((a,b)=>a+b,0)/today.length*KM : null,
-      min: today.length ? Math.min(...today)*KM : null, max: today.length ? Math.max(...today)*KM : null };
+      min: today.length ? Math.min(...today)*KM : null, max: today.length ? Math.max(...today)*KM : null,
+      minAt: today.length ? P.find(p => p[1] === Math.min(...today))[0] : null, maxAt: today.length ? P.find(p => p[1] === Math.max(...today))[0] : null,
+      solUsedKwh: S ? Math.max(0, (ETODAY.sol||0) - (ETODAY.exp||0)) : null };
   }
   if ([ETODAY.sol, ETODAY.imp, ETODAY.exp, ETODAY.chg, ETODAY.dis].every(v => v==null)) ETODAY_TS = Date.now() - 4.5*60e3;   // ebaõnnestus → proovi 30 s pärast uuesti
   if (['energia','ylevaade'].includes(VIEW)) render();
@@ -1328,14 +1332,21 @@ function energyToday(){
     <div><b>${e?.chg==null?'–':fmt(e.chg,1)} / ${k(e?.dis)}</b><span>aku laetud / antud</span></div>
     ${self!=null ? `<div><b>${fmt(self,0)}<small> %</small></b><span>omavarustatus</span></div>` : ''}
   </div>
-  ${m ? `<div class="muted" style="font-size:12px;margin:14px 0 8px">Raha täna</div><div class="etoday">
-    <div><b style="color:var(--red)">${eu(m.buy)}</b><span>ostetud elekter</span></div>
-    <div><b style="color:var(--green)">${eu(m.sell)}</b><span>müügitulu</span></div>
-    <div><b>${eu(m.net)}</b><span>kokku kulu</span></div>
-    <div><b style="color:#f59e0b">${eu(m.saved)}</b><span>päike säästis</span></div>
-    <div><b>${ct(m.now)}<small> s/kWh</small></b><span>hind praegu</span></div>
-    <div><b>${ct(m.avg)}<small> s/kWh</small></b><span>päeva keskmine (${ct(m.min)}–${ct(m.max)})</span></div>
-  </div><div class="muted" style="font-size:11px;margin-top:6px">Börsihind (Elering) + KM 24 %; võrgutasu ja müüja marginaal pole sees. Müük ilma KM-ita.</div>` : ''}`;
+  ${m ? (() => {
+    const hh = t => t==null ? '' : new Date(t).toLocaleTimeString('et-EE',{hour:'2-digit',minute:'2-digit'});
+    const cmp = m.now==null || m.avg==null ? '' : m.now < m.avg*0.85 ? 'odavam kui päeva keskmine – hea aeg tarbida' : m.now > m.avg*1.15 ? 'kallim kui päeva keskmine – tasub oodata' : 'umbes päeva keskmine';
+    return `<div class="muted" style="font-size:12px;margin:14px 0 8px">Raha täna</div><div class="etoday money">
+    <div><b style="color:var(--red)">${eu(m.buy)}</b><span>maksin ostetud elektri eest</span><em>${e?.imp!=null ? fmt(e.imp,1)+' kWh võrgust × tunni börsihind' : 'võrgust ostetud kWh × börsihind'}</em></div>
+    <div><b style="color:var(--green)">${eu(m.sell)}</b><span>teenisin müügist</span><em>${e?.exp!=null ? fmt(e.exp,1)+' kWh võrku müüdud' : 'võrku müüdud elekter'}</em></div>
+    <div><b>${eu(m.net)}</b><span>elekter maksis kokku</span><em>ostetud − müüdud</em></div>
+    <div><b style="color:#f59e0b">${eu(m.saved)}</b><span>päike hoidis kokku</span><em>${m.solUsedKwh!=null ? fmt(m.solUsedKwh,1)+' kWh oma päikest kasutatud' : 'oma päikeseenergia, mida ei pidanud ostma'}</em></div>
+  </div>
+  <div class="muted" style="font-size:12px;margin:14px 0 8px">Elektri börsihind täna <span style="opacity:.8">(sent kWh kohta, koos KM-iga)</span></div><div class="etoday money">
+    <div><b>${ct(m.now)}<small> s</small></b><span>praegu</span><em>${cmp}</em></div>
+    <div><b>${ct(m.avg)}<small> s</small></b><span>päeva keskmine</span></div>
+    <div><b style="color:var(--green)">${ct(m.min)}<small> s</small></b><span>odavaim</span><em>kell ${hh(m.minAt)}</em></div>
+    <div><b style="color:var(--red)">${ct(m.max)}<small> s</small></b><span>kalleim</span><em>kell ${hh(m.maxAt)}</em></div>
+  </div><div class="muted" style="font-size:11px;margin-top:6px">Arvestatud Eleringi börsihinnaga + KM 24 %. Võrgutasu ja elemüüja marginaal pole sees – päris arve on suurem. Müügitulu ilma KM-ita.</div>`; })() : ''}`;
 }
 
 // ================= GRAAFIKUD =================
