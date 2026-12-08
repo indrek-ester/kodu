@@ -166,6 +166,8 @@ main{flex:1;min-width:0;padding:18px 16px calc(96px + env(safe-area-inset-bottom
 .etoday span{font-size:11.5px;color:var(--muted)}
 .etoday em{display:block;font-style:normal;font-size:10.5px;line-height:1.35;color:var(--muted);opacity:.85;margin-top:3px}
 .etoday.money{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.pchart{position:relative;background:var(--surface2);border-radius:14px;padding:8px 8px 0}.pnone{position:absolute;right:12px;top:40%;width:45%;text-align:center;font-size:12px;color:var(--muted)}
+.ptitle{font-size:12px;font-weight:600;margin:12px 0 6px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
 .kv small,.etoday small{font-size:12px;font-weight:500;color:var(--muted)}
 .socbar{height:8px;border-radius:8px;background:var(--track);overflow:hidden;margin-top:6px}
 .socbar i{display:block;height:100%;border-radius:8px;background:linear-gradient(90deg,var(--green),#4ade80)}
@@ -1366,10 +1368,10 @@ let ETODAY = null, ETODAY_TS = 0;
 // Börsihind: HomeyScript „Kodupaneel – börsihind“ toob Eleringist (€/MWh, 15 min). Ostul + KM 24 %; võrgutasu ja müüja marginaal EI ole sees.
 const PRICE_SCRIPT = '8b35fce2-b2d9-4723-977a-186f4406c9b5', KM = 1.24;
 async function loadPrices(m0){
-  if (DEMO) return [];
-  const r = await api(`/app/com.athom.homeyscript/script/${PRICE_SCRIPT}/run`, { method:'POST', body: JSON.stringify({ args:[JSON.stringify({ start:new Date(m0).toISOString(), end:new Date(m0+86400e3).toISOString() })] }) });
+  if (DEMO) { const o = []; for (let i=0;i<192;i++) o.push([m0+i*900e3, 60+70*Math.sin((i/96*24-4)/24*2*Math.PI)**2*(i<96?1:1.3)+Math.random()*15]); return o.map(([t,v]) => [t, v/1000]); }
+  const r = await api(`/app/com.athom.homeyscript/script/${PRICE_SCRIPT}/run`, { method:'POST', body: JSON.stringify({ args:[JSON.stringify({ start:new Date(m0).toISOString(), end:new Date(m0+2*86400e3).toISOString() })] }) });
   if (!r || r.success === false) throw new Error('hind');
-  return JSON.parse(r.returns).map(([t,v]) => [t*1000, v/1000]);   // [ms, €/kWh]
+  return JSON.parse(r.returns).map(([t,v]) => [t*1000, v/1000]);   // [ms, €/kWh] – täna + homme (homne avaldub u kell 14)
 }
 const priceAt = (P, t) => { let v = null; for (const [pt,pv] of P) { if (pt <= t) v = pv; else break; } return v; };
 async function loadEnergyToday(){
@@ -1393,17 +1395,59 @@ async function loadEnergyToday(){
     const money = x => steps(x).reduce((s,[t,d]) => s + d * (priceAt(P,t) ?? 0), 0);
     const buy = I ? money(I) * KM : null, sell = X ? money(X) : null;
     const solUsed = S ? steps(S).reduce((s,[t,d]) => s + d * (priceAt(P,t) ?? 0), 0) * KM - (sell||0) * KM : null;
-    const now = priceAt(P, Date.now()), today = P.map(p => p[1]);
+    const now = priceAt(P, Date.now()), today = P.filter(p => p[0] < m0+86400e3).map(p => p[1]);
     ETODAY.eur = { buy, sell, net: buy!=null ? buy - (sell||0) : null, saved: solUsed!=null ? Math.max(0, solUsed) : null,
       now: now!=null ? now*KM : null, avg: today.length ? today.reduce((a,b)=>a+b,0)/today.length*KM : null,
       min: today.length ? Math.min(...today)*KM : null, max: today.length ? Math.max(...today)*KM : null,
-      minAt: today.length ? P.find(p => p[1] === Math.min(...today))[0] : null, maxAt: today.length ? P.find(p => p[1] === Math.max(...today))[0] : null,
-      solUsedKwh: S ? Math.max(0, (ETODAY.sol||0) - (ETODAY.exp||0)) : null };
+      minAt: today.length ? P.find(p => p[0] < m0+86400e3 && p[1] === Math.min(...today))[0] : null, maxAt: today.length ? P.find(p => p[0] < m0+86400e3 && p[1] === Math.max(...today))[0] : null,
+      solUsedKwh: S ? Math.max(0, (ETODAY.sol||0) - (ETODAY.exp||0)) : null, P };
   }
   if ([ETODAY.sol, ETODAY.imp, ETODAY.exp, ETODAY.chg, ETODAY.dis].every(v => v==null)) ETODAY_TS = Date.now() - 4.5*60e3;   // ebaõnnestus → proovi 30 s pärast uuesti
   if (['energia','ylevaade'].includes(VIEW)) render();
 }
 let ETAB = 'kwh';
+// Börsihind täna + homme: tunnikaupa tulbad (15 min hindade keskmine)
+function priceHtml(m, cmp, ct, hh){
+  const m0 = new Date().setHours(0,0,0,0), m1 = m0 + 86400e3, P = m.P || [];
+  const hours = []; for (let h=0; h<48; h++){ const a = m0+h*3600e3, v = P.filter(p => p[0] >= a && p[0] < a+3600e3).map(p => p[1]); if (v.length) hours.push([a, v.reduce((x,y)=>x+y,0)/v.length*KM]); }
+  const tomAll = hours.filter(x => x[0] >= m1), tom = tomAll.length >= 20 ? tomAll : [], tv = tom.map(x => x[1]);   // homne päev loeb alles täis kujul (u kell 14)
+  const st = tv.length ? { avg: tv.reduce((a,b)=>a+b,0)/tv.length, min: Math.min(...tv), max: Math.max(...tv) } : null;
+  if (st) { st.minAt = tom.find(x => x[1]===st.min)[0]; st.maxAt = tom.find(x => x[1]===st.max)[0]; }
+  const cheap3 = (arr) => { let best=null; for (let i=0;i+2<arr.length;i++){ if (arr[i+2][0]-arr[i][0] !== 2*3600e3) continue; const v=(arr[i][1]+arr[i+1][1]+arr[i+2][1])/3; if (!best||v<best[1]) best=[arr[i][0],v]; } return best; };
+  const nowH = new Date().setMinutes(0,0,0), c3t = cheap3(hours.filter(x => x[0] >= nowH && x[0] < m1)), c3m = cheap3(tom);
+  const card = (b, l, em, col) => `<div><b${col?` style="color:${col}"`:''}>${b}<small> s</small></b><span>${l}</span>${em?`<em>${em}</em>`:''}</div>`;
+  // graafik
+  let chart = '';
+  if (hours.length) {
+    const W = 960, H = 170, top = 14, bot = 22, bw = W/48, mx = Math.max(...hours.map(x=>x[1]), 0.01), mn = Math.min(0, ...hours.map(x=>x[1]));
+    const y = v => top + (H-top-bot) * (mx - v) / (mx - mn || 1), y0 = y(0);
+    const all = hours.map(x=>x[1]), avg = all.reduce((a,b)=>a+b,0)/all.length;
+    const col = v => v < avg*0.8 ? 'var(--green)' : v > avg*1.2 ? 'var(--red)' : '#f59e0b';
+    const bars = hours.map(([t,v]) => { const h = Math.round((t-m0)/3600e3), x = h*bw, cur = t === nowH, past = t < nowH;
+      return `<rect x="${x+1.5}" y="${Math.min(y(v),y0)}" width="${bw-3}" height="${Math.max(1,Math.abs(y0-y(v)))}" rx="2" fill="${col(v)}" opacity="${past?0.35:cur?1:0.85}"${cur?' stroke="var(--text)" stroke-width="1.5"':''}><title>${new Date(t).toLocaleString('et-EE',{weekday:'short',hour:'2-digit',minute:'2-digit'})} – ${fmt(v*100,1)} s/kWh</title></rect>`; }).join('');
+    const ticks = [0,6,12,18,24,30,36,42].map(h => `<text x="${h*bw+2}" y="${H-6}" font-size="11" fill="var(--muted)">${String(h%24).padStart(2,'0')}</text>`).join('');
+    chart = `<div class="pchart"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="width:100%;height:170px;display:block">
+      <line x1="${W/2}" y1="0" x2="${W/2}" y2="${H-bot}" stroke="var(--border)" stroke-dasharray="3 3"/>
+      <text x="4" y="11" font-size="11" fill="var(--muted)">täna</text>${tom.length?`<text x="${W/2+4}" y="11" font-size="11" fill="var(--muted)">homme</text>`:''}
+      ${bars}${ticks}</svg>
+      ${tom.length ? '' : `<div class="pnone">Homsed hinnad avaldatakse u kell 14</div>`}</div>
+      <div class="muted" style="font-size:11px;margin:4px 0 10px"><span style="color:var(--green)">■</span> odav &nbsp;<span style="color:#f59e0b">■</span> keskmine &nbsp;<span style="color:var(--red)">■</span> kallis &nbsp;· raamiga tulp = praegune tund</div>`;
+  }
+  return `<div class="muted" style="font-size:11.5px;margin-bottom:8px">Börsihind sentides kWh kohta, koos KM-iga</div>${chart}
+    <div class="ptitle">Täna</div><div class="etoday money">
+    ${card(ct(m.now),'praegu',cmp)}
+    ${card(ct(m.avg),'päeva keskmine')}
+    ${card(ct(m.min),'odavaim','kell '+hh(m.minAt),'var(--green)')}
+    ${card(ct(m.max),'kalleim','kell '+hh(m.maxAt),'var(--red)')}
+    ${c3t ? card(ct(c3t[1]),'odavaim 3 h ülejäänud päeval','kell '+hh(c3t[0])+'–'+hh(c3t[0]+3*3600e3)+' · nt pesumasin') : ''}
+    </div>
+    <div class="ptitle">Homme</div>${st ? `<div class="etoday money">
+    ${card(ct(st.avg),'päeva keskmine', m.avg!=null ? (st.avg < m.avg*0.95 ? 'odavam kui täna' : st.avg > m.avg*1.05 ? 'kallim kui täna' : 'umbes sama kui täna') : '')}
+    ${card(ct(st.min),'odavaim','kell '+hh(st.minAt),'var(--green)')}
+    ${card(ct(st.max),'kalleim','kell '+hh(st.maxAt),'var(--red)')}
+    ${c3m ? card(ct(c3m[1]),'odavaim 3 h','kell '+hh(c3m[0])+'–'+hh(c3m[0]+3*3600e3)) : ''}
+    </div>` : `<p class="muted" style="font-size:12px;margin:0">Homseid hindu veel pole – Nord Pool avaldab need iga päev u kell 14 (Eesti aja järgi). Paneel toob need ise.</p>`}`;
+}
 function energyToday(){
   const e = ETODAY; const { pv } = energyDevs();
   const k = v => v==null ? '–' : fmt(v,1) + '<small> kWh</small>';
@@ -1413,7 +1457,7 @@ function energyToday(){
   const house = e && ![e.sol, e.imp].some(v => v==null) ? e.sol + e.imp - (e.exp||0) + (e.dis||0) - (e.chg||0) : null;
   const self = house && sol!=null ? Math.min(100, Math.max(0, (1 - (e.imp||0)/house) * 100)) : null;
   const m = e?.eur;
-  const tabs = [['kwh','Energia'], ...(m ? [['raha','Raha'],['hind','Börsihind']] : [])];
+  const tabs = [['kwh','Energia'], ...(m ? [['raha','Raha'],['hind','Hind täna/homme']] : [])];
   if (!tabs.some(t => t[0]===ETAB)) ETAB = 'kwh';
   const kwhHtml = `<div class="etoday">
     <div><b style="color:#f59e0b">${k(sol)}</b><span>päikesest</span></div>
@@ -1432,13 +1476,8 @@ function energyToday(){
     <div><b>${eu(m.net)}</b><span>elekter maksis kokku</span><em>ostetud − müüdud</em></div>
     <div><b style="color:#f59e0b">${eu(m.saved)}</b><span>päike hoidis kokku</span><em>${m.solUsedKwh!=null ? fmt(m.solUsedKwh,1)+' kWh oma päikest kasutatud' : 'oma päikeseenergia, mida ei pidanud ostma'}</em></div>
   </div><div class="muted" style="font-size:11px;margin-top:6px">Börsihind (Elering) + KM 24 %. Võrgutasu ja elemüüja marginaal pole sees – päris arve on suurem. Müügitulu ilma KM-ita.</div>`,
-    hind: `<div class="muted" style="font-size:11.5px;margin-bottom:8px">sent kWh kohta, koos KM-iga</div><div class="etoday money">
-    <div><b>${ct(m.now)}<small> s</small></b><span>praegu</span><em>${cmp}</em></div>
-    <div><b>${ct(m.avg)}<small> s</small></b><span>päeva keskmine</span></div>
-    <div><b style="color:var(--green)">${ct(m.min)}<small> s</small></b><span>odavaim</span><em>kell ${hh(m.minAt)}</em></div>
-    <div><b style="color:var(--red)">${ct(m.max)}<small> s</small></b><span>kalleim</span><em>kell ${hh(m.maxAt)}</em></div>
-  </div>` }; })();
-  return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px"><span class="muted" style="font-size:12px">Täna alates südaööst</span>
+    hind: priceHtml(m, cmp, ct, hh) }; })();
+  return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px"><span class="muted" style="font-size:12px">${ETAB==='hind' ? 'Täna ja homme' : 'Täna alates südaööst'}</span>
     <div class="seg" style="margin:0">${tabs.map(([k,l]) => `<button class="${ETAB===k?'on':''}" onclick="ETAB='${k}';render()">${l}</button>`).join('')}</div></div>
     ${ETAB==='raha' ? moneyHtml.raha : ETAB==='hind' ? moneyHtml.hind : kwhHtml}`;
 }
