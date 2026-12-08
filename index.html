@@ -521,7 +521,15 @@ function navs(){
   $('#bottom').innerHTML = VIEWS.map(([k,l,ic]) => `<button class="${VIEW===k?'on':''}" onclick="setView('${k}')">${icon(ic,21)}<span>${l}</span></button>`).join('');
 }
 
+const OPEN_DET = {};   // lahtised <details> jäävad lahti ka 8 s värskenduse järel
+let LAST_VIEW = '', MH_T = 0;
 function render(){
+  // värskendus ei tohi lehte hüpata: hoia kerimiskoht ja ajutiselt vana kõrgus (kuni asünkroonsed plokid täituvad)
+  const app = $('#app'), sameView = LAST_VIEW === VIEW, y = window.scrollY;
+  if (sameView && app.offsetHeight) { app.style.minHeight = app.offsetHeight + 'px'; clearTimeout(MH_T); MH_T = setTimeout(() => { app.style.minHeight = ''; }, 4000); }
+  else app.style.minHeight = '';
+  LAST_VIEW = VIEW;
+  requestAnimationFrame(() => { if (sameView && Math.abs(window.scrollY - y) > 2) window.scrollTo(0, y); });
   setTimeout(() => {
     if (VIEW==='energia') energyInline(ENERGY_RES);
     if (VIEW==='kyte') { loadHold(); heatEnergy(HE_RES); nibeStats(); }
@@ -743,7 +751,7 @@ function heatView(){
     </section>`; }).join('');
   return `${unitsSection()}
     <div class="sec"><h2>Toad · põrandaküte</h2><span class="muted">− / + muudab 0,5° kaupa · graafikul <span style="color:#f97316">━ tegelik</span> <span style="color:#94a3b8">┄ seatud</span> (7 p)</span></div>
-    <details class="explain"><summary>Kuidas põrandaküte töötab?</summary>
+    <details class="explain" ${OPEN_DET.floor?'open':''} ontoggle="OPEN_DET.floor=this.open"><summary>Kuidas põrandaküte töötab?</summary>
       <p>NIBE soojuspump soojendab vee ja saadab selle põrandatorudesse. Igas toas on Salus termostaat, mis avab või sulgeb selle toa põrandaringi:</p>
       <ul><li><b>🔥 kütab</b> – tuba on seatud temperatuurist jahedam, ring on lahti ja soe vesi voolab põrandasse.</li>
         <li><b>soe käes</b> – tuba on juba seatud temperatuuril, ring on kinni (see on normaalne).</li>
