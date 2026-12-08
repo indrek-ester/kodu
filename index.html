@@ -741,7 +741,7 @@ function heatView(){
     <div class="sec"><h2>Toad</h2><span class="muted">− / + muudab 0,5° kaupa · graafikul <span style="color:#f97316">━ tegelik</span> <span style="color:#94a3b8">┄ seatud</span> (7 p)</span></div>
     <div class="grid sm">${cards}</div>
     <div class="sec"><h2>Küte ja elekter kõrvuti</h2><span class="muted">õues, põranda pealevool/tagasivool ja maja elektritarve</span></div>
-    <section class="card"><div id="heinline" class="chart"><p class="skel">Laen graafikut…</p></div></section>`;
+    <section class="card"><div id="heinline" class="chart">${HE_CACHE && HE_CACHE.res === HE_RES ? HE_CACHE.html : '<p class="skel">Laen graafikut…</p>'}</div></section>`;
 }
 // NIBE väljad: vana äpp (com.galcar.nibe: capability_N) ja ametlik myUplink (com.myuplink: measure_temperature.*)
 const NIBE_KEYS = { supply:['capability_1','measure_temperature.supply4'], ret:['capability_2','measure_temperature.return14'],
@@ -759,7 +759,7 @@ function floorCard(){
       ${c('smart_home_mode')!=null ? `<span class="mode">režiim: ${esc(NIBE_MODE[c('smart_home_mode')] || c('smart_home_mode'))}</span>` : ''}</div>
     <div class="vals">${v(c(nibeKey(nibe,'supply')),'pealevool põrandasse','var(--orange)')}${v(c(nibeKey(nibe,'ret')),'tagasivool','var(--violet)')}${v(c(nibeKey(nibe,'out')),'õues (NIBE andur)','var(--blue)')}${v(c(nibeKey(nibe,'hw')),'soe vesi (paagi ülaosa)','var(--red)')}</div>
     ${nibeCompressor(nibe)}
-    <h4 style="margin:16px 0 8px;font-size:13.5px;font-weight:600">Analüüs · viimane ööpäev</h4><div id="nibestats"><p class="skel">Arvutan…</p></div></section>`;
+    <h4 style="margin:16px 0 8px;font-size:13.5px;font-weight:600">Analüüs · viimane ööpäev</h4><div id="nibestats">${NIBE_STATS.html || '<p class="skel">Arvutan…</p>'}</div></section>`;
 }
 
 const NIBE_PRI = { Off:'ootel', Heating:'küte', Heat:'küte', 'Hot water':'soe vesi', Pool:'bassein', Cooling:'jahutus' };
@@ -812,14 +812,17 @@ async function nibeCompStats(){
     ${r.starts > 0 && r.hours/r.starts < 0.5 ? '<p class="legend-s">⚠ Lühikesed töötsüklid (alla 30 min käivituse kohta) kulutavad kompressorit – tasub kontrollida kütte­kõverat/kraadminutite seadeid.</p>' : ''}
     <p class="legend-s">Mõõdetud ${fmt(r.span,0)} h jooksul, 5-min täpsusega.</p>${bars}`;
 }
+const NIBE_STATS = { html:'', ts:0, busy:false };   // vahemälu 5 min – muidu iga värskendus joonistaks ploki uuesti (vilkumine)
 async function nibeStats(){
   const box = document.getElementById('nibestats'); if (!box) return;
+  if (NIBE_STATS.busy || (NIBE_STATS.html && Date.now() - NIBE_STATS.ts < 5*60e3)) return;
+  NIBE_STATS.busy = true; try {
   const nibe = all().find(d => /nibe/i.test(d.name) || /nibe/i.test(d.driverId||'')); if (!nibe) return;
   const g = k => logEntries(nibe.id, k, 'last24Hours').catch(()=>[]);
   const [sup, ret, hw, out] = await Promise.all([g(nibeKey(nibe,'supply')), g(nibeKey(nibe,'ret')), g(nibeKey(nibe,'hw')), g(nibeKey(nibe,'out'))]);
   const el = document.getElementById('nibestats'); if (!el) return;
   const comp = await nibeCompStats();
-  if (sup.length < 6) { el.innerHTML = '<p class="muted" style="font-size:13px;margin:0">Temperatuuride ajalugu kogutakse alles (NIBE lisati uuesti 08.12) – analüüs ilmub mõne tunni pärast.</p>' + comp; return; }
+  if (sup.length < 6) { NIBE_STATS.html = '<p class="muted" style="font-size:13px;margin:0">Temperatuuride ajalugu kogutakse alles (NIBE lisati uuesti 08.12) – analüüs ilmub mõne tunni pärast.</p>' + comp; NIBE_STATS.ts = Date.now(); el.innerHTML = NIBE_STATS.html; return; }
   const avg = a => a.reduce((x,p)=>x+p.v,0)/a.length, mn = a => Math.min(...a.map(p=>p.v)), mx = a => Math.max(...a.map(p=>p.v));
   const rM = new Map(ret.map(p=>[p.t,p.v])); const dts = sup.filter(p=>rM.has(p.t)).map(p=>p.v-rM.get(p.t));
   const dt = dts.length ? dts.reduce((a,b)=>a+b,0)/dts.length : null;
@@ -830,12 +833,14 @@ async function nibeStats(){
     else { if (p.v < low) low = p.v; if (p.v - low >= 3) { loads++; counted = true; peak = p.v; } }
   }
   const dtNote = dt==null ? '' : dt > 8 ? 'suur vahe – põrandaringid võtavad palju sooja (külm maja või väike vooluhulk)' : dt < 2 ? 'väike vahe – maja on soe, kütet on vähe vaja' : 'normaalne põrandakütte vahe (3–7°)';
-  el.innerHTML = `<div class="vals">
+  NIBE_STATS.html = `<div class="vals">
     <div class="v"><b style="color:var(--orange)">${fmt(mn(sup),0)}–${fmt(mx(sup),0)}°</b><span>pealevool (kesk. ${fmt(avg(sup),1)}°)</span></div>
     ${dt==null?'':`<div class="v"><b>${fmt(dt,1)}°</b><span>pealevool − tagasivool</span></div>`}
     ${out.length?`<div class="v"><b style="color:var(--blue)">${fmt(avg(out),1)}°</b><span>õues keskmiselt</span></div>`:''}
     ${hw.length?`<div class="v"><b style="color:var(--red)">${loads}×</b><span>sooja vee laadimist</span></div>`:''}</div>
     ${dtNote?`<p class="legend-s">ΔT: ${dtNote}.</p>`:''}${comp}`;
+  NIBE_STATS.ts = Date.now(); el.innerHTML = NIBE_STATS.html;
+  } finally { NIBE_STATS.busy = false; }
 }
 
 // ---------- Kütteseadmed: NIBE (maa/õhk-vesi) + Mitsubishi õhksoojuspumbad (MELCloud) ----------
