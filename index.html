@@ -1159,7 +1159,8 @@ function photoScene(pvW, batW, soc, gridW, load, night){
       ${val(226, 157, kw(pvW), pvTxt, '#d97706')}
       ${val(360, 713, soc!=null ? fmt(soc,0)+'%' : '–', batTxt, '#16a34a')}
       ${val(954, 713, kw(load), '', '#7c3aed')}
-      ${val(1448, 393, kw(gridW==null?null:Math.abs(gridW)), gridTxt, '#0284c7')}
+      ${val(1448, 393, kw(gridW==null?null:Math.abs(gridW)), '', '#0284c7')}
+      ${gridTxt ? `<text x="1495" y="452" text-anchor="middle" font-size="24" font-weight="600" fill="#fff" style="paint-order:stroke;stroke:rgba(0,0,0,.55);stroke-width:5px">${gridW>0 ? '↓ ostan võrgust' : '↑ müün võrku'}</text>` : ''}
     </svg>
   </div>`;
 }
