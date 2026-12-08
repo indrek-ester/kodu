@@ -162,7 +162,7 @@ main{flex:1;min-width:0;padding:18px 16px calc(96px + env(safe-area-inset-bottom
 .etoday div{background:var(--surface2);border-radius:14px;padding:10px 12px}
 .etoday b{display:block;font-size:17px;font-weight:600}
 .etoday span{font-size:11.5px;color:var(--muted)}
-.etoday small{font-size:12px;font-weight:500;color:var(--muted)}
+.kv small,.etoday small{font-size:12px;font-weight:500;color:var(--muted)}
 .socbar{height:8px;border-radius:8px;background:var(--track);overflow:hidden;margin-top:6px}
 .socbar i{display:block;height:100%;border-radius:8px;background:linear-gradient(90deg,var(--green),#4ade80)}
 
@@ -222,6 +222,7 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
 .vals .v{background:var(--surface2);border-radius:16px;padding:12px}
 .vals .v b{display:block;font-size:20px;font-weight:600;letter-spacing:-.02em}
 .vals .v span{color:var(--muted);font-size:12px}
+.vals .v small{font-size:12px;font-weight:500;color:var(--muted)}
 .mode{display:inline-flex;font-size:11px;padding:3px 9px;border-radius:999px;background:var(--surface2);color:var(--muted)}
 .note{border-radius:14px;padding:10px 12px;font-size:13px;margin-bottom:12px}
 .note.r{background:var(--red-soft);color:var(--red)} .note.a{background:var(--amber-soft)}
@@ -270,6 +271,16 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
 .legend i{display:inline-block;width:12px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
 .legend b{color:var(--ink)}
 .chart svg{width:100%;height:auto;display:block}
+.photo{position:relative;aspect-ratio:400/330;border-radius:20px;background-image:var(--house);background-size:cover;background-position:center;overflow:hidden}
+.photo::before{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.45),rgba(0,0,0,0) 32%,rgba(0,0,0,0) 62%,rgba(0,0,0,.55))}
+.pbox{position:absolute;display:flex;align-items:center;gap:8px;color:#fff;padding:8px 11px;border-radius:14px;background:rgba(15,20,30,.42);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.pbox b{display:block;font-size:17px;font-weight:600;line-height:1.15}.pbox small{font-size:11px;opacity:.8}
+.pbox.tl{top:12px;left:12px}.pbox.tr{top:12px;right:12px}.pbox.bl{bottom:12px;left:12px}.pbox.br{bottom:12px;right:12px}
+.pdot{width:9px;height:9px;border-radius:50%;flex:none}
+.pf{display:inline-flex;gap:3px;margin-left:2px}.pf i{width:5px;height:5px;border-radius:50%;background:#fff;opacity:.25;animation:pf 1.2s infinite}
+.pf i:nth-child(2){animation-delay:.2s}.pf i:nth-child(3){animation-delay:.4s}.pf.rev{flex-direction:row-reverse}.pf.idle{opacity:.4;font-size:10px;letter-spacing:1px}
+@keyframes pf{0%,100%{opacity:.25}40%{opacity:1}}
+.imgctl{display:flex;gap:14px;margin-top:8px;font-size:12.5px}.imgctl .lnk{background:none;border:0;padding:0;color:var(--accent);cursor:pointer;font:inherit}
 .colorctl{margin:6px 0 4px;padding:10px 12px;background:var(--surface2);border-radius:14px}
 .swatches{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
 .swatches button{width:28px;height:28px;border-radius:50%;border:2px solid var(--surface);box-shadow:0 0 0 1px var(--line);cursor:pointer;padding:0}
@@ -550,8 +561,8 @@ function overviewView(){
         <div class="big">${fmt(cap(out,'measure_temperature'))}<small>°C</small></div>
         <div class="kv">
           <div><b>${fmt(cap(out,'measure_humidity'),0)}%</b><span>niiskus</span></div>
-          ${rain ? `<div><b>${fmt(cap(rain,'measure_rain.24h') ?? 0,1)} mm</b><span>vihm 24 h</span></div>` : ''}
-          ${base ? `<div><b>${fmt(cap(base,'measure_pressure'),0)}</b><span>rõhk hPa</span></div>` : ''}
+          ${rain ? `<div><b>${fmt(cap(rain,'measure_rain.24h') ?? 0,1)}<small> mm</small></b><span>vihm 24 h</span></div>` : ''}
+          ${base ? `<div><b>${fmt(cap(base,'measure_pressure'),0)}<small> hPa</small></b><span>õhurõhk</span></div>` : ''}
         </div>
       </section>
       <section class="card pad-lg" onclick="setView('kyte')" style="cursor:pointer">
@@ -568,7 +579,7 @@ function overviewView(){
           ${V ? `<span class="pill">${esc(V.mode || '–')}</span>` : ''}</div>
         ${co2s.length ? `<div class="big" style="color:${co2Col(co2s[0].v)}">${co2s[0].v}<small> ppm</small></div>
           <div class="muted" style="font-size:12.5px;margin-top:6px">kõrgeim CO₂: ${esc(shortName(co2s[0].d))} · ${co2Txt(co2s[0].v)}</div>` : '<div class="empty">CO₂ andureid pole</div>'}
-        <div class="kv">${V ? `<div><b>${fmt(V.sup,0)}</b><span>sissepuhe m³/h</span></div><div><b>${fmt(V.ext,0)}</b><span>väljatõmme m³/h</span></div>` : V_ERR ? `<div style="grid-column:1/-1"><span>${esc(V_ERR)}</span></div>` : ''}</div>
+        <div class="kv">${V ? `<div><b>${fmt(V.sup,0)}<small> m³/h</small></b><span>sissepuhe</span></div><div><b>${fmt(V.ext,0)}<small> m³/h</small></b><span>väljatõmme</span></div>` : V_ERR ? `<div style="grid-column:1/-1"><span>${esc(V_ERR)}</span></div>` : ''}</div>
       </section>
     </div>
 
@@ -713,7 +724,7 @@ function heatView(){
         ${cap(th,'salus_hold_mode') ? `<span class="mode">${esc(HOLD[cap(th,'salus_hold_mode')] || cap(th,'salus_hold_mode'))}</span>` : ''}${holdLine(th)}`
         : `<div class="hstate">${outdoor?'õues':'ainult andur'}</div>`}
     </section>`; }).join('');
-  return `${floorCard()}
+  return `${floorCard()}${unitsSection()}
     <div class="sec"><h2>Toad</h2><span class="muted">− / + muudab 0,5° kaupa · graafikul <span style="color:#f97316">━ tegelik</span> <span style="color:#94a3b8">┄ seatud</span> (7 p)</span></div>
     <div class="grid sm">${cards}</div>
     <div class="sec"><h2>Küte ja elekter kõrvuti</h2><span class="muted">õues, põranda pealevool/tagasivool ja maja elektritarve</span></div>
@@ -730,6 +741,33 @@ function floorCard(){
     <div class="ch"><div class="t"><span class="ic" style="background:color-mix(in srgb,var(--orange) 15%,transparent);color:var(--orange)">${icon('flame')}</span><h3>Põrandaküte · NIBE soojuspump</h3></div>
       <span class="mode">režiim: ${esc(NIBE_MODE[c('smart_home_mode')] || c('smart_home_mode') || '–')}</span></div>
     <div class="vals">${v(c('capability_1'),'pealevool põrandasse','var(--orange)')}${v(c('capability_2'),'tagasivool','var(--violet)')}${v(c('capability_0'),'õues (NIBE andur)','var(--blue)')}${v(c('capability_3'),'soe vesi (paagi ülaosa)','var(--red)')}</div></section>`;
+}
+
+// ---------- Kütteseadmed: NIBE (maa/õhk-vesi) + Mitsubishi õhksoojuspumbad (MELCloud) ----------
+const AC_MODE = { heat:'küte', cool:'jahutus', auto:'automaatne', dry:'kuivatus', fan:'ventilaator', off:'väljas' };
+function unitsSection(){
+  const nibe = all().find(d => /nibe/i.test(d.name) || /nibe/i.test(d.driverId||''));
+  const acs = all().filter(d => /melcloud|mecloud|mitsubishi/i.test((d.driverUri||'')+' '+(d.driverId||'')) && cap(d,'target_temperature')!=null);
+  if (!acs.length && nibe) return '';
+  const card = d => { const on = !!cap(d,'onoff'), m = cap(d,'thermostat_mode'), w = cap(d,'measure_power'), t = cap(d,'measure_temperature'), tg = cap(d,'target_temperature'), o = cap(d,'measure_temperature.outdoor');
+    return `<section class="card pad-lg">
+      <div class="ch"><div class="t"><span class="ic" style="background:color-mix(in srgb,var(--sky) 15%,transparent);color:var(--sky)">${icon('wind')}</span><div><h3>${esc(zones[d.zone]?.name||d.name)} · õhksoojuspump</h3><div class="muted" style="font-size:12px">Mitsubishi (MELCloud)${d.available===false?' · ⚠ ühendus maas':''}</div></div></div>
+        <button class="btn sm ${on?'':'ghost'}" onclick="setCap('${d.id}','onoff',${!on})">${icon('power',15)}${on?'Sees':'Väljas'}</button></div>
+      <div class="vals">
+        <div class="v"><b>${fmt(t,1)}<small>°C</small></b><span>ruumis (seadme andur)</span></div>
+        <div class="v"><b style="color:var(--orange)">${fmt(tg,1)}<small>°C</small></b><span>seatud</span></div>
+        ${o!=null?`<div class="v"><b style="color:var(--blue)">${fmt(o,1)}<small>°C</small></b><span>õues (välisosa)</span></div>`:''}
+        ${w!=null?`<div class="v"><b>${fmt(w,0)}<small> W</small></b><span>võimsus praegu</span></div>`:''}
+        ${cap(d,'meter_power')!=null?`<div class="v"><b>${fmt(cap(d,'meter_power'),0)}<small> kWh</small></b><span>kokku tarbinud</span></div>`:''}
+      </div>
+      ${on ? `<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px">
+        <div class="stepper"><button onclick="changeTarget('${d.id}',-1)">−</button><b>${fmt(tg,0)}°</b><button onclick="changeTarget('${d.id}',1)">+</button></div>
+        <div class="seg" style="margin:0">${['heat','cool','auto','dry','fan'].map(k => `<button class="${m===k?'on':''}" onclick="setCap('${d.id}','thermostat_mode','${k}')">${AC_MODE[k]}</button>`).join('')}</div></div>` : ''}
+    </section>`; };
+  return `<div class="sec"><h2>Kütteseadmed</h2><span class="muted">soojuspumbad</span></div>
+    ${nibe ? '' : `<section class="card pad-lg"><div class="ch"><div class="t"><span class="ic" style="background:color-mix(in srgb,var(--orange) 15%,transparent);color:var(--orange)">${icon('flame')}</span><div><h3>NIBE soojuspump</h3><div class="muted" style="font-size:12px">pealevool, tagasivool, soe vesi, režiim</div></div></div><span class="pill">pole Homeys</span></div>
+      <p class="muted" style="margin:6px 0 0;font-size:13px">NIBE seade on Homeyst eemaldatud. Lisa see uuesti: Homey äpp → <b>Seadmed → + → Nibe MyUplink</b>. Siis ilmuvad siia põranda pealevool/tagasivool, soe vesi ja režiim.</p></section>`}
+    <div class="grid">${acs.map(card).join('')}</div>`;
 }
 
 // ---------- Kütte ajalugu: kui hästi tuba seatud temperatuuri hoiab ----------
@@ -960,13 +998,58 @@ function energyBlock(){
   const soc = cap(bat,'measure_battery');
   const gridW = cap(grid,'measure_power');          // + ostab võrgust, − müüb
   const load = Math.max(0, (pvW||0) + (gridW||0) - (batW||0));
-  const svg = houseScene(pvW, batW, soc, gridW, load);
+  if (HOUSE_IMG === undefined) loadHouseImg();
+  const svg = HOUSE_IMG ? photoScene(pvW, batW, soc, gridW, load) : houseScene(pvW, batW, soc, gridW, load);
   return `<section class="card pad-lg"><div class="eflow">
-      <div onclick="setView('energia')" style="cursor:pointer">${svg}</div>
+      <div><div onclick="setView('energia')" style="cursor:pointer">${svg}</div>
+        ${VIEW==='energia' ? `<div class="imgctl"><label class="lnk">📷 ${HOUSE_IMG ? 'Vaheta maja pilti' : 'Pane oma maja pilt'}<input type="file" accept="image/*" hidden onchange="uploadHouseImg(this.files[0])"></label>${HOUSE_IMG ? `<button class="lnk" onclick="removeHouseImg()">Tagasi joonistusele</button>` : ''}</div>` : ''}</div>
       <div>${energyToday()}${soc!=null ? `<div style="margin-top:12px"><div class="muted" style="font-size:12px;display:flex;justify-content:space-between"><span>Aku laetus</span><b style="color:var(--ink)">${fmt(soc,0)}%</b></div><div class="socbar"><i style="width:${soc}%"></i></div>
         <div class="legend-s">Akut juhib Markedroid – paneel ainult näitab.</div></div>` : ''}</div>
     </div></section>`;
 }
+// ---------- Energia: oma maja foto (hoitakse Homeys HomeyScripti globaalis – nähtav kõigis võtmega seadmetes, MITTE avalikus GitHubis) ----------
+const IMG_SCRIPT = '49c9876e-31b5-468c-9652-bfc7f10ff9fa';
+let HOUSE_IMG, HOUSE_SET;   // undefined = laadimata, '' = pole, muidu data-URL
+function applyHouseImg(){ if (HOUSE_SET === HOUSE_IMG) return; HOUSE_SET = HOUSE_IMG; document.documentElement.style.setProperty('--house', HOUSE_IMG ? `url("${HOUSE_IMG}")` : 'none'); }   // CSS muutujasse üks kord, mitte iga joonistusega
+async function imgRun(obj){ const r = await api(`/app/com.athom.homeyscript/script/${IMG_SCRIPT}/run`, { method:'POST', body: JSON.stringify({ args:[JSON.stringify(obj)] }) }); if (!r || r.success===false) throw new Error(r?.returns?.message || 'skript ebaõnnestus'); return r.returns; }
+async function loadHouseImg(){
+  HOUSE_IMG = null;
+  try { const c = localStorage.getItem('maja_pilt'); if (c) { HOUSE_IMG = c; render(); } } catch(e){}
+  if (DEMO) { HOUSE_IMG = HOUSE_IMG || ''; return; }
+  try { const v = await imgRun({ a:'get' }) || ''; if (v !== HOUSE_IMG) { HOUSE_IMG = v; try { v ? localStorage.setItem('maja_pilt', v) : localStorage.removeItem('maja_pilt'); } catch(e){} render(); } }
+  catch(e){ if (HOUSE_IMG == null) HOUSE_IMG = ''; }
+}
+async function uploadHouseImg(file){
+  if (!file) return;
+  toast('Laen pilti üles…');
+  try {
+    const img = await createImageBitmap(file);
+    const k = Math.min(1, 1400 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+    c.width = Math.round(img.width*k); c.height = Math.round(img.height*k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    let q = 0.82, data = c.toDataURL('image/jpeg', q); while (data.length > 1400000 && q > 0.4) { q -= 0.1; data = c.toDataURL('image/jpeg', q); }
+    await imgRun({ a:'set', data });
+    HOUSE_IMG = data; try { localStorage.setItem('maja_pilt', data); } catch(e){}
+    toast('✓ Pilt salvestatud – näha kõigis seadmetes'); render();
+  } catch(e){ toast('Pilti ei saanud salvestada: ' + e.message + (e.status===403 ? ' – võtmele on vaja „Rakendused“ õigust' : '')); }
+}
+async function removeHouseImg(){
+  if (!confirm('Eemaldada maja pilt ja kasutada joonistust?')) return;
+  try { await imgRun({ a:'del' }); HOUSE_IMG = ''; localStorage.removeItem('maja_pilt'); render(); } catch(e){ toast('Ei õnnestunud: ' + e.message); }
+}
+function photoScene(pvW, batW, soc, gridW, load){
+  applyHouseImg();
+  const arrow = (w, rev) => Math.abs(w||0) < 30 ? '<span class="pf idle">•••</span>' : `<span class="pf ${rev?'rev':''}"><i></i><i></i><i></i></span>`;
+  const box = (pos, color, val, lbl, flow) => `<div class="pbox ${pos}"><span class="pdot" style="background:${color}"></span><div><b>${val}</b><small>${lbl}</small></div>${flow||''}</div>`;
+  const batTxt = batW==null ? 'aku' : batW>30 ? 'aku laeb' : batW<-30 ? 'aku annab' : 'aku ootel';
+  const gridTxt = gridW==null ? 'võrk' : gridW>30 ? 'ostan võrgust' : gridW<-30 ? 'müün võrku' : 'võrk ≈ 0';
+  return `<div class="photo" role="img" aria-label="Energiavoog: päike ${kw(pvW)}, maja ${kw(load)}, aku ${fmt(soc,0)}%, võrk ${kw(gridW)}">
+    ${box('tl','#f59e0b',kw(pvW),'päike',arrow(pvW,false))}
+    ${box('tr','#818cf8',kw(load),'maja tarbib')}
+    ${box('bl','#22c55e',(soc!=null?fmt(soc,0)+'%':'–') + (Math.abs(batW||0)>=30 ? ' · ' + kw(Math.abs(batW)) : ''),batTxt,arrow(batW,batW<0))}
+    ${box('br','#38bdf8',kw(gridW==null?null:Math.abs(gridW)),gridTxt,arrow(gridW,gridW<0))}
+  </div>`;
+}
+
 // ---------- Energia: maja-illustratsioon ----------
 const SUN_UP = [9,8,7,6,5,4,4,5,7,8,8,9], SUN_DOWN = [15,17,18,20,21,22,22,21,19,18,16,15];   // Eesti umbkaudu
 function houseScene(pvW, batW, soc, gridW, load){
