@@ -924,11 +924,13 @@ function dutyOf(hs){
 }
 // Läbivoolu soovitus jaoturile (l/min vooluhulgamõõtjal). Teadaolev praegune seis Indreku muudatustest (07.12).
 const FLOW_NOW = { 'Magamistuba':2, 'Pesuruum ja leiliruum':2 };
+const FLOW_LOOPS = { 'Elutuba':2 };   // mitu põrandaringi toas (jaoturil mitu vooluhulgamõõtjat)
 function flowAdvice(th){
   const h = HOLDS[th.id]; if (!h || !h.d1 || !h.duty) return null;
   if (cap(th,'salus_hold_mode') === 'off') return null;
   const dev = h.d1.dev, du = h.duty.pct, room = zones[th.zone]?.name || th.name, now = FLOW_NOW[room];
-  const to = d => now ? ` (${fmt(now,1)} → ${fmt(Math.max(0.5, now + d),1)} l/min)` : '';
+  const loops = FLOW_LOOPS[room] || 1;
+  const to = d => loops > 1 ? ` kokku – ${loops} ringi, kummalegi ${d>0?'+':'−'}${fmt(Math.abs(d)/loops,2)} l/min` : now ? ` (${fmt(now,1)} → ${fmt(Math.max(0.5, now + d),1)} l/min)` : '';
   const cur = cap(th,'measure_temperature'), tgt = cap(th,'target_temperature');
   if (dev < -0.3 && du >= 70 && cur != null && tgt != null && cur >= tgt + 0.2) return { k:'wait', short:'Jõudis just sihini – oota', why:`ööpäeva keskmine jäi ${fmt(-dev,1)}° alla, aga praegu on tuba juba soe – vaata homme uuesti` };
   if (dev < -0.3 && du >= 70) { const d = dev < -0.8 ? 1 : 0.5;
