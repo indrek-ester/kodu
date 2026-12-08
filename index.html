@@ -244,6 +244,8 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
 .act .nm{font-size:13px;font-weight:500;line-height:1.3}
 .act.done{background:var(--green);color:#fff;border-color:transparent}
 .bgroup{margin-bottom:22px}
+.grp{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;padding:8px 10px;background:var(--accent-soft);border-radius:12px;font-size:12.5px}.grp small{color:var(--muted)}
+select.grpsel{margin-top:8px}
 .bgroup h3{font-size:12px;font-weight:600;color:var(--muted);margin:0 0 10px 2px;text-transform:uppercase;letter-spacing:.06em}
 
 /* ================= Heli ================= */
@@ -505,7 +507,7 @@ function greeting(){ const h = new Date().getHours(); return h<5 ? 'Head ööd' 
 const VIEWS = [['ylevaade','Ülevaade','home'],['toad','Toad','rooms'],['valgus','Valgus','bulb'],['kyte','Küte','thermo'],['ohk','Õhk','wind'],['heli','Heli','music'],['energia','Energia','zap'],['nupud','Nupud','grid']];
 let VIEW = store.get('vaade') || 'ylevaade', flows = null;
 if (!VIEWS.some(([k]) => k===VIEW)) VIEW = 'ylevaade';
-function setView(v){ VIEW = v; store.set('vaade', v); if ((v==='nupud'||v==='ohk'||v==='ylevaade') && !flows) loadFlows(); if (v==='heli' && !stations) loadStations(); render(); window.scrollTo({top:0,behavior:'smooth'}); }
+function setView(v){ VIEW = v; store.set('vaade', v); if ((v==='nupud'||v==='ohk'||v==='ylevaade') && !flows) loadFlows(); if (v==='heli') { if (!stations) loadStations(); loadGroups(); } render(); window.scrollTo({top:0,behavior:'smooth'}); }
 
 function navs(){
   $('#side').innerHTML = `<div class="brand"><span class="logo">${icon('home',18)}</span>${esc(Object.values(zones).find(z=>!z.parent)?.name || 'Kodu')}</div>
@@ -1001,13 +1003,68 @@ function soundView(){
   const playing = spk.filter(d => cap(d,'speaker_playing'));
   const tvs = all().filter(d => d.class==='tv');
   return sourcePicker(spk) + `<div class="sec"><h2>${playing.length ? playing.length + ' kõlarit mängib' : 'Kõik kõlarid on vaikselt'}</h2>
-      ${playing.length?`<button class="btn sm ghost" onclick="${playing.map(d=>`setCap('${d.id}','speaker_playing',false)`).join(';')}">Peata kõik</button>`:''}</div>
-    <div class="grid">${spk.map(d => `<section class="card"><div class="ch"><h3>${esc(zones[d.zone]?.name||'')}</h3>${cap(d,'speaker_playing')?'<span class="pill g">mängib</span>':''}</div>${nowPlaying(d,false)}${stationSelect(d)}</section>`).join('')}</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">${groupButtons(spk)}${playing.length?`<button class="btn sm ghost" onclick="${playing.map(d=>`setCap('${d.id}','speaker_playing',false)`).join(';')}">Peata kõik</button>`:''}</div></div>
+    <div class="grid">${spk.map(d => `<section class="card"><div class="ch"><h3>${esc(zones[d.zone]?.name||'')}</h3>${cap(d,'speaker_playing')?'<span class="pill g">mängib</span>':''}</div>${nowPlaying(d,false)}${stationSelect(d)}${groupRow(d, spk)}</section>`).join('')}</div>
     ${tvs.length ? `<div class="sec"><h2>Teler</h2></div><div class="grid">${tvs.map(d => { const on = !!cap(d,'onoff'), vol = Math.round((cap(d,'volume_set')||0)*100); return `<section class="card">
       <div class="ch"><div class="t"><span class="ic" style="background:var(--accent-soft);color:var(--accent)">${icon('tv')}</span><div><h3>${esc(d.name)}</h3><div class="muted" style="font-size:12px">${esc(zones[d.zone]?.name||'')}${cap(d,'audio_output')==='audioSystem'?' · heli kõlaritest':''}</div></div></div>
         <button class="btn sm ${on?'':'ghost'}" onclick="setCap('${d.id}','onoff',${!on})">${icon('power',15)}${on?'Sees':'Väljas'}</button></div>
       ${on && cap(d,'volume_set')!=null ? `<div class="slider"><span style="min-width:auto">🔈</span><input type="range" min="0" max="100" value="${vol}" ${rangeStyle(vol)} onchange="setCap('${d.id}','volume_set',this.value/100)"><b style="min-width:30px;text-align:right">${vol}</b></div>` : ''}
     </section>`; }).join('')}</div>` : ''}`;
+}
+
+// ---------- Bluesoundi grupid (sama skript: groups / join / leave) ----------
+let BS_GROUPS = null, BS_GROUPS_TS = 0;
+async function loadGroups(force){
+  if (DEMO) { BS_GROUPS = BS_GROUPS || {}; return; }
+  if (!force && Date.now() - BS_GROUPS_TS < 15e3) return; BS_GROUPS_TS = Date.now();
+  try { const g = JSON.parse(await bsRun({ a:'groups' })); BS_GROUPS = Object.fromEntries(g.map(x => [x.dev, x])); }
+  catch(e){ BS_GROUPS = BS_GROUPS || {}; }
+  if (VIEW==='heli') render();
+}
+const spkName = id => { const d = devices[id]; return d ? (zones[d.zone]?.name || d.name) : '?'; };
+function groupOf(id){   // tagastab [juht, ...liikmed] või null
+  const g = BS_GROUPS?.[id]; if (!g) return null;
+  const head = g.master || (g.slaves.length ? id : null); if (!head) return null;
+  return [head, ...(BS_GROUPS[head]?.slaves || [])];
+}
+function groupRow(d, spk){
+  if (!BS_GROUPS || !(d.id in BS_GROUPS)) return '';
+  const grp = groupOf(d.id);
+  if (grp) {
+    const others = grp.filter(x => x !== d.id).map(spkName);
+    return `<div class="grp"><span>🔗 koos: <b>${esc(others.join(', '))}</b>${grp[0]===d.id ? ' <small>(juht)</small>' : ''}</span>
+      <button class="btn sm ghost" onclick="groupAct('leave','${d.id}')">${grp[0]===d.id ? 'Lahuta grupp' : 'Eralda'}</button></div>`;
+  }
+  const opts = spk.filter(x => x.id !== d.id && x.id in BS_GROUPS && BS_GROUPS[x.id].online);
+  return opts.length ? `<select class="station grpsel" onchange="if(this.value)groupAct('join','${d.id}',this.value)"><option value="">🔗 Mängi koos kõlariga…</option>${opts.map(x => `<option value="${x.id}">${esc(spkName(x.id))}${cap(x,'speaker_playing')?' ▶':''}</option>`).join('')}</select>` : '';
+}
+function groupButtons(spk){
+  if (!BS_GROUPS) return '';
+  const ids = spk.map(d => d.id).filter(id => BS_GROUPS[id]?.online);
+  const grouped = ids.some(id => groupOf(id));
+  const lead = spk.find(d => cap(d,'speaker_playing') && ids.includes(d.id))?.id || ids[0];
+  return (ids.length > 1 ? `<button class="btn sm ghost" onclick="groupAll('${lead}')" title="Kõik kõlarid mängivad sama (${esc(spkName(lead))} juhib)">🔗 Kõik koos</button>` : '')
+    + (grouped ? `<button class="btn sm ghost" onclick="ungroupAll()">Lahuta kõik</button>` : '');
+}
+async function groupAct(a, dev, to){
+  if (DEMO) { toast('Testlehel ei muuda'); return; }
+  toast(a==='join' ? `🔗 ${spkName(dev)} + ${spkName(to)}…` : `Eraldan ${spkName(dev)}…`);
+  try { await bsRun(a==='join' ? { a, dev, to } : { a, dev }); }
+  catch(e){ toast('Ei õnnestunud: ' + e.message); }
+  setTimeout(() => { loadGroups(true); load(); }, 1500);
+}
+async function groupAll(lead){
+  if (DEMO) { toast('Testlehel ei muuda'); return; }
+  toast('🔗 Liidan kõik kõlarid…');
+  for (const id of Object.keys(BS_GROUPS).filter(id => id !== lead && BS_GROUPS[id].online && groupOf(id)?.[0] !== lead))
+    try { await bsRun({ a:'join', dev:id, to:lead }); } catch(e){}
+  setTimeout(() => { loadGroups(true); load(); }, 1500);
+}
+async function ungroupAll(){
+  if (DEMO) { toast('Testlehel ei muuda'); return; }
+  const heads = [...new Set(Object.keys(BS_GROUPS).map(id => groupOf(id)?.[0]).filter(Boolean))];
+  for (const h of heads) try { await bsRun({ a:'leave', dev:h }); } catch(e){}
+  toast('Grupid lahutatud'); setTimeout(() => { loadGroups(true); load(); }, 1500);
 }
 
 // ---------- Jaama valik (HomeyScript „Kodupaneel – Bluesound“) ----------
@@ -1512,7 +1569,7 @@ function saveKey(){ const v = $('#k').value.trim(); if(!v) return; KEY=v; store.
 function logout(){ store.del('homey_key'); KEY=null; setup(); }
 
 function start(){
-  load(); if (['nupud','ohk','ylevaade'].includes(VIEW)) loadFlows(); if (VIEW==='heli') loadStations();
+  load(); if (['nupud','ohk','ylevaade'].includes(VIEW)) loadFlows(); if (VIEW==='heli') { loadStations(); loadGroups(); }
   clearInterval(timer);
   if(!DEMO) timer = setInterval(() => { const ae = document.activeElement; if(!busy.size && !document.hidden && !(ae && /SELECT|INPUT/.test(ae.tagName)) && !$('#modal').innerHTML) load(); }, 8000);
 }
