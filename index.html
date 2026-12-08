@@ -150,7 +150,7 @@ main{flex:1;min-width:0;padding:18px 16px calc(96px + env(safe-area-inset-bottom
 .eflow{display:grid;grid-template-columns:1fr;gap:12px}
 @media (min-width:760px){ .eflow{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)} }
 .eflow svg{width:100%;height:auto;display:block}
-@media (min-width:1000px){ .eflow.one{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)} }
+@media (min-width:1000px){ .eflow.one{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)} .eflow.one>:first-child{position:sticky;top:16px;align-self:start} }
 .eflow .node circle{fill:var(--surface2);stroke:var(--line2);stroke-width:1}
 .eflow .node text{fill:var(--ink);font-family:inherit}
 .eflow .node .lbl{fill:var(--muted);font-size:10px}
