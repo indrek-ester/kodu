@@ -507,7 +507,7 @@ function navs(){
 function render(){
   setTimeout(() => {
     if (VIEW==='energia') energyInline(ENERGY_RES);
-    if (VIEW==='kyte') { loadHold(); heatEnergy(HE_RES); }
+    if (VIEW==='kyte') { loadHold(); heatEnergy(HE_RES); nibeStats(); }
     if (['energia','ylevaade'].includes(VIEW)) loadEnergyToday();
     if (['ylevaade','ohk'].includes(VIEW)) loadVars();
   }, 0);
@@ -724,7 +724,7 @@ function heatView(){
         ${cap(th,'salus_hold_mode') ? `<span class="mode">${esc(HOLD[cap(th,'salus_hold_mode')] || cap(th,'salus_hold_mode'))}</span>` : ''}${holdLine(th)}`
         : `<div class="hstate">${outdoor?'õues':'ainult andur'}</div>`}
     </section>`; }).join('');
-  return `${floorCard()}${unitsSection()}
+  return `${unitsSection()}
     <div class="sec"><h2>Toad</h2><span class="muted">− / + muudab 0,5° kaupa · graafikul <span style="color:#f97316">━ tegelik</span> <span style="color:#94a3b8">┄ seatud</span> (7 p)</span></div>
     <div class="grid sm">${cards}</div>
     <div class="sec"><h2>Küte ja elekter kõrvuti</h2><span class="muted">õues, põranda pealevool/tagasivool ja maja elektritarve</span></div>
@@ -744,7 +744,49 @@ function floorCard(){
     ${nibe.available===false ? `<div class="note r">⚠ NIBE ühendus Homeys on maas – näidud seisuga ${esc(new Date(last).toLocaleString('et-EE',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'}))}.</div>` : ''}
     <div class="ch"><div class="t"><span class="ic" style="background:color-mix(in srgb,var(--orange) 15%,transparent);color:var(--orange)">${icon('flame')}</span><h3>Põrandaküte · NIBE soojuspump</h3></div>
       ${c('smart_home_mode')!=null ? `<span class="mode">režiim: ${esc(NIBE_MODE[c('smart_home_mode')] || c('smart_home_mode'))}</span>` : ''}</div>
-    <div class="vals">${v(c(nibeKey(nibe,'supply')),'pealevool põrandasse','var(--orange)')}${v(c(nibeKey(nibe,'ret')),'tagasivool','var(--violet)')}${v(c(nibeKey(nibe,'out')),'õues (NIBE andur)','var(--blue)')}${v(c(nibeKey(nibe,'hw')),'soe vesi (paagi ülaosa)','var(--red)')}</div></section>`;
+    <div class="vals">${v(c(nibeKey(nibe,'supply')),'pealevool põrandasse','var(--orange)')}${v(c(nibeKey(nibe,'ret')),'tagasivool','var(--violet)')}${v(c(nibeKey(nibe,'out')),'õues (NIBE andur)','var(--blue)')}${v(c(nibeKey(nibe,'hw')),'soe vesi (paagi ülaosa)','var(--red)')}</div>
+    ${nibeCompressor(nibe)}
+    <h4 style="margin:16px 0 8px;font-size:13.5px;font-weight:600">Analüüs · viimane ööpäev</h4><div id="nibestats"><p class="skel">Arvutan…</p></div></section>`;
+}
+
+const NIBE_PRI = { Off:'ootel', Heating:'küte', Heat:'küte', 'Hot water':'soe vesi', Pool:'bassein', Cooling:'jahutus' };
+const NIBE_ADD = { Blocked:'blokeeritud', Off:'väljas', On:'SEES', Active:'SEES', Alarm:'häire' };
+function nibeCompressor(nibe){
+  const s = nibe.settings || {}; if (s.status_5927 == null && s.setting_781 == null) return '';
+  const hz = parseFloat(s.status_5927), on = hz > 0, dm = Number(s.setting_781);
+  const pri = s.status_55000, add = s.status_55027;
+  const tr = (m, x) => x==null || x==='--' ? '–' : (m[x] || x);
+  const addOn = /on|active/i.test(add||'');
+  return `<h4 style="margin:16px 0 8px;font-size:13.5px;font-weight:600">Kompressor</h4><div class="vals">
+    <div class="v"><b style="color:${on?'var(--green)':'var(--muted)'}">${on ? fmt(hz,0)+'<small> Hz</small>' : 'seisab'}</b><span>${on?'töötab · sagedus':'kompressor'}</span></div>
+    <div class="v"><b>${esc(tr(NIBE_PRI, pri))}</b><span>mida praegu teeb</span></div>
+    <div class="v"><b style="${addOn?'color:var(--red)':''}">${esc(tr(NIBE_ADD, add))}</b><span>elektriline lisaküte</span></div>
+    ${isNaN(dm)?'':`<div class="v"><b>${fmt(dm,0)}<small> DM</small></b><span>kraadminutid</span></div>`}</div>
+    <p class="legend-s">Kraadminutid = kütte „võlg“: mida negatiivsem, seda rohkem maja sooja vajab. Kompressor käivitub tavaliselt umbes −60 juures, lisaküte palju hiljem. Andmed uuenevad iga 5 min.</p>`;
+}
+async function nibeStats(){
+  const box = document.getElementById('nibestats'); if (!box) return;
+  const nibe = all().find(d => /nibe/i.test(d.name) || /nibe/i.test(d.driverId||'')); if (!nibe) return;
+  const g = k => logEntries(nibe.id, k, 'last24Hours').catch(()=>[]);
+  const [sup, ret, hw, out] = await Promise.all([g(nibeKey(nibe,'supply')), g(nibeKey(nibe,'ret')), g(nibeKey(nibe,'hw')), g(nibeKey(nibe,'out'))]);
+  const el = document.getElementById('nibestats'); if (!el) return;
+  if (sup.length < 6) { el.innerHTML = '<p class="muted" style="font-size:13px;margin:0">Andmeid kogutakse alles (NIBE lisati uuesti 08.12) – analüüs ilmub mõne tunni pärast.</p>'; return; }
+  const avg = a => a.reduce((x,p)=>x+p.v,0)/a.length, mn = a => Math.min(...a.map(p=>p.v)), mx = a => Math.max(...a.map(p=>p.v));
+  const rM = new Map(ret.map(p=>[p.t,p.v])); const dts = sup.filter(p=>rM.has(p.t)).map(p=>p.v-rM.get(p.t));
+  const dt = dts.length ? dts.reduce((a,b)=>a+b,0)/dts.length : null;
+  // sooja vee laadimised: paagi temp tõuseb vähemalt 3°
+  let loads = 0, low = Infinity, peak = -Infinity, counted = false;
+  for (const p of hw) {
+    if (counted) { if (p.v > peak) peak = p.v; else if (p.v < peak - 1) { counted = false; low = p.v; } }
+    else { if (p.v < low) low = p.v; if (p.v - low >= 3) { loads++; counted = true; peak = p.v; } }
+  }
+  const dtNote = dt==null ? '' : dt > 8 ? 'suur vahe – põrandaringid võtavad palju sooja (külm maja või väike vooluhulk)' : dt < 2 ? 'väike vahe – maja on soe, kütet on vähe vaja' : 'normaalne põrandakütte vahe (3–7°)';
+  el.innerHTML = `<div class="vals">
+    <div class="v"><b style="color:var(--orange)">${fmt(mn(sup),0)}–${fmt(mx(sup),0)}°</b><span>pealevool (kesk. ${fmt(avg(sup),1)}°)</span></div>
+    ${dt==null?'':`<div class="v"><b>${fmt(dt,1)}°</b><span>pealevool − tagasivool</span></div>`}
+    ${out.length?`<div class="v"><b style="color:var(--blue)">${fmt(avg(out),1)}°</b><span>õues keskmiselt</span></div>`:''}
+    ${hw.length?`<div class="v"><b style="color:var(--red)">${loads}×</b><span>sooja vee laadimist</span></div>`:''}</div>
+    ${dtNote?`<p class="legend-s">ΔT: ${dtNote}.</p>`:''}`;
 }
 
 // ---------- Kütteseadmed: NIBE (maa/õhk-vesi) + Mitsubishi õhksoojuspumbad (MELCloud) ----------
@@ -752,7 +794,6 @@ const AC_MODE = { heat:'küte', cool:'jahutus', auto:'automaatne', dry:'kuivatus
 function unitsSection(){
   const nibe = all().find(d => /nibe/i.test(d.name) || /nibe/i.test(d.driverId||''));
   const acs = all().filter(d => /melcloud|mecloud|mitsubishi/i.test((d.driverUri||'')+' '+(d.driverId||'')) && cap(d,'target_temperature')!=null);
-  if (!acs.length && nibe) return '';
   const card = d => { const on = !!cap(d,'onoff'), m = cap(d,'thermostat_mode'), w = cap(d,'measure_power'), t = cap(d,'measure_temperature'), tg = cap(d,'target_temperature'), o = cap(d,'measure_temperature.outdoor');
     return `<section class="card pad-lg">
       <div class="ch"><div class="t"><span class="ic" style="background:color-mix(in srgb,var(--sky) 15%,transparent);color:var(--sky)">${icon('wind')}</span><div><h3>${esc(zones[d.zone]?.name||d.name)} · õhksoojuspump</h3><div class="muted" style="font-size:12px">Mitsubishi (MELCloud)${d.available===false?' · ⚠ ühendus maas':''}</div></div></div>
@@ -769,9 +810,9 @@ function unitsSection(){
         <div class="seg" style="margin:0">${['heat','cool','auto','dry','fan'].map(k => `<button class="${m===k?'on':''}" onclick="setCap('${d.id}','thermostat_mode','${k}')">${AC_MODE[k]}</button>`).join('')}</div></div>` : ''}
     </section>`; };
   return `<div class="sec"><h2>Kütteseadmed</h2><span class="muted">soojuspumbad</span></div>
-    ${nibe ? '' : `<section class="card pad-lg"><div class="ch"><div class="t"><span class="ic" style="background:color-mix(in srgb,var(--orange) 15%,transparent);color:var(--orange)">${icon('flame')}</span><div><h3>NIBE soojuspump</h3><div class="muted" style="font-size:12px">pealevool, tagasivool, soe vesi, režiim</div></div></div><span class="pill">pole Homeys</span></div>
-      <p class="muted" style="margin:6px 0 0;font-size:13px">NIBE seade on Homeyst eemaldatud. Lisa see uuesti: Homey äpp → <b>Seadmed → + → myUplink → NIBE</b>. Siis ilmuvad siia põranda pealevool/tagasivool, soe vesi ja režiim.</p></section>`}
-    <div class="grid">${acs.map(card).join('')}</div>`;
+    <div class="cols c2">${nibe ? floorCard() : `<section class="card pad-lg"><div class="ch"><div class="t"><span class="ic" style="background:color-mix(in srgb,var(--orange) 15%,transparent);color:var(--orange)">${icon('flame')}</span><div><h3>NIBE soojuspump</h3><div class="muted" style="font-size:12px">pealevool, tagasivool, soe vesi, režiim</div></div></div><span class="pill">pole Homeys</span></div>
+      <p class="muted" style="margin:6px 0 0;font-size:13px">NIBE seade on Homeyst eemaldatud. Lisa see uuesti: Homey äpp → <b>Seadmed → + → myUplink → NIBE</b>. Siis ilmuvad siia põranda pealevool/tagasivool, soe vesi ja kompressor.</p></section>`}
+    ${acs.map(card).join('')}</div>`;
 }
 
 // ---------- Kütte ajalugu: kui hästi tuba seatud temperatuuri hoiab ----------
