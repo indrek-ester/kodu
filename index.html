@@ -150,7 +150,7 @@ main{flex:1;min-width:0;padding:18px 16px calc(96px + env(safe-area-inset-bottom
 .eflow{display:grid;grid-template-columns:1fr;gap:12px}
 @media (min-width:760px){ .eflow{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)} }
 .eflow svg{width:100%;height:auto;display:block}
-@media (min-width:760px){ .eflow.one{grid-template-columns:1fr} .eflow.one>:last-child{display:grid;grid-template-columns:1.3fr 1fr;gap:16px;align-items:start} }
+@media (min-width:1000px){ .eflow.one{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)} }
 .eflow .node circle{fill:var(--surface2);stroke:var(--line2);stroke-width:1}
 .eflow .node text{fill:var(--ink);font-family:inherit}
 .eflow .node .lbl{fill:var(--muted);font-size:10px}
@@ -1093,7 +1093,7 @@ function energyBlock(){
   const svg = img ? photoScene(pvW, batW, soc, gridW, load, night && !!HOUSE_OO || !HOUSE_IMG) : houseScene(pvW, batW, soc, gridW, load);
   return `<section class="card pad-lg"><div class="eflow ${img && VIEW==='energia' ? 'one' : ''}">
       <div><div onclick="setView('energia')" style="cursor:pointer">${svg}</div>
-        ${VIEW==='energia' ? `<div class="imgctl"><label class="lnk">☀️ ${HOUSE_IMG ? 'Vaheta päevapilti' : 'Pane päevapilt'}<input type="file" accept="image/*" hidden onchange="uploadHouseImg(this.files[0],'paev')"></label><label class="lnk">🌙 ${HOUSE_OO ? 'Vaheta öist pilti' : 'Pane öine pilt'}<input type="file" accept="image/*" hidden onchange="uploadHouseImg(this.files[0],'oo')"></label>${HOUSE_IMG||HOUSE_OO ? `<button class="lnk" onclick="removeHouseImg()">Tagasi joonistusele</button>` : ''}</div>` : ''}</div>
+        </div>
       <div>${energyToday()}${soc!=null ? `<div style="margin-top:12px"><div class="muted" style="font-size:12px;display:flex;justify-content:space-between"><span>Aku laetus</span><b style="color:var(--ink)">${fmt(soc,0)}%</b></div><div class="socbar"><i style="width:${soc}%"></i></div>
         <div class="legend-s">Akut juhib Markedroid – paneel ainult näitab.</div></div>` : ''}</div>
     </div></section>`;
