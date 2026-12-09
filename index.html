@@ -758,7 +758,7 @@ function heatView(){
       <div class="ch"><h3>${esc(z.name)}</h3>${th && cap(th,'salus_hold_mode')==='off' ? '<span class="pill">põrand väljas</span>' : heating ? '<span class="pill a">🔥 kütab</span>' : th ? '<span class="pill" title="Tuba on seatud temperatuuril – põranda ring on kinni">soe käes</span>' : ''}</div>
       <div class="dial click" onclick="graph('${z.id}')" title="Näita graafikut">${gauge({ v:t, min: outdoor?-25:garage?5:14, max: outdoor?35:garage?25:30, zones: tempZones(tgt), marker: tgt, label:'Temperatuur', unit:'°', dec:1, size:168 })}</div>
       ${tgt!=null ? `<div class="stepper"><button onclick="changeTarget('${th.id}',-0.5)" title="Jahedamaks">−</button><b>${fmt(tgt)}°</b><button onclick="changeTarget('${th.id}',0.5)" title="Soojemaks">+</button></div>
-        ${comfortLine(th)}${cap(th,'salus_hold_mode')!=null ? floorSwitch(th) : ''}${holdLine(th)}${flowLine(th)}`
+        ${comfortLine(th)}${holdLine(th)}${flowLine(th)}`
         : `<div class="hstate">${outdoor?'õues':'ainult andur'}</div>`}
     </section>`; }).join('');
   return `${unitsSection()}
@@ -768,11 +768,7 @@ function heatView(){
       <ul><li><b>🔥 kütab</b> – tuba on seatud temperatuurist jahedam, ring on lahti ja soe vesi voolab põrandasse.</li>
         <li><b>soe käes</b> – tuba on juba seatud temperatuuril, ring on kinni (see on normaalne).</li>
         <li><b>põrand väljas</b> – toa põrandaküte on välja lülitatud; termostaat hoiab ainult külmakaitset.</li></ul>
-      <p>Lüliti igal kaardil:</p>
-      <ul><li><b>Sees</b> – hoiab pidevalt seatud temperatuuri (− / + nupuga muudetav).</li>
-        <li><b>Ajakava</b> – järgib Salus äpis seatud nädalakava (nt öösel jahedam).</li>
-        <li><b>Säästu</b> – hoiab madalamat säästutemperatuuri (seatakse Salus äpis).</li>
-        <li><b>Väljas</b> – põrand ei küta. Sobib nt kui tuba on liiga soe või aken kaua lahti.</li></ul>
+
       <p><b>Mugav põrand</b> (Saluse seade „Mugavalt soe põrand“) hoiab põranda soojana ka siis, kui tuba ise sooja ei vaja – paljajalu on mõnus. Tase 1/2/3 = põrand kütab vähemalt 11/15/19 minutit igas tsüklis. Mida kõrgem tase, seda soojem põrand, aga tuba võib minna seatust soojemaks. Paneel näitab taset; muuta saab <a href="https://eu.premium.salusconnect.io/" target="_blank" rel="noopener">Saluse äpis/portaalis</a> (termostaat → ⚙ → Täpsemad seadistused) – Saluse lüüs ei luba seda kodust muuta.</p>
       <p><b>💧 Läbivoolu soovitus</b> (jaoturi vooluhulgamõõtjal, l/min) arvutatakse viimase ööpäeva põhjal:</p>
       <ul><li><b>Lisa</b> – ring on peaaegu kogu aeg lahti, aga tuba ei jõua sihini → toru kaudu tuleb liiga vähe sooja vett.</li>
