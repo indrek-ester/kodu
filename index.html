@@ -226,6 +226,7 @@ details.explain{margin:-4px 0 14px;padding:10px 14px;background:var(--surface2);
 .hist{width:100%;cursor:pointer;margin-top:4px}.hist svg{width:100%;height:46px;display:block}
 .hist .hl{display:flex;justify-content:space-between;font-size:10.5px;color:var(--faint)}
 .hold{font-size:12px;text-align:center;color:var(--muted);line-height:1.5}
+.comfort{display:flex;flex-direction:column;align-items:center;gap:3px;margin:10px 2px 0;font-size:11px;color:var(--muted)}.comfort b{font-size:12.5px}.comfort b{font-weight:600;color:var(--text);display:flex;align-items:center;gap:3px}.comfort i{width:8px;height:8px;border-radius:50%;background:var(--surface2);border:1px solid var(--border)}.comfort i.on{background:#f97316;border-color:#f97316}
 .flowadv{margin-top:8px;padding-top:8px;border-top:1px solid var(--border);text-align:center;font-size:12px;line-height:1.4}.flowadv b{display:block;font-weight:600}.flowadv span{color:var(--muted);font-size:11px}
 .flowsum{margin-bottom:14px}.flowsum ul{margin:6px 0 0;padding-left:18px;font-size:13.5px;line-height:1.7}
 .vals{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
@@ -534,7 +535,7 @@ function render(){
   requestAnimationFrame(() => { if (sameView && Math.abs(window.scrollY - y) > 2) window.scrollTo(0, y); });
   setTimeout(() => {
     if (VIEW==='energia') energyInline(ENERGY_RES);
-    if (VIEW==='kyte') { loadHold(); heatEnergy(HE_RES); nibeStats(); }
+    if (VIEW==='kyte') { loadHold(); loadComfort(); heatEnergy(HE_RES); nibeStats(); }
     if (['energia','ylevaade'].includes(VIEW)) loadEnergyToday();
     if (['ylevaade','ohk'].includes(VIEW)) loadVars();
   }, 0);
@@ -748,7 +749,7 @@ function heatView(){
       <div class="ch"><h3>${esc(z.name)}</h3>${th && cap(th,'salus_hold_mode')==='off' ? '<span class="pill">põrand väljas</span>' : heating ? '<span class="pill a">🔥 kütab</span>' : th ? '<span class="pill" title="Tuba on seatud temperatuuril – põranda ring on kinni">soe käes</span>' : ''}</div>
       <div class="dial click" onclick="graph('${z.id}')" title="Näita graafikut">${gauge({ v:t, min: outdoor?-25:garage?5:14, max: outdoor?35:garage?25:30, zones: tempZones(tgt), marker: tgt, label:'Temperatuur', unit:'°', dec:1, size:168 })}</div>
       ${tgt!=null ? `<div class="stepper"><button onclick="changeTarget('${th.id}',-0.5)" title="Jahedamaks">−</button><b>${fmt(tgt)}°</b><button onclick="changeTarget('${th.id}',0.5)" title="Soojemaks">+</button></div>
-        ${cap(th,'salus_hold_mode')!=null ? floorSwitch(th) : ''}${holdLine(th)}${flowLine(th)}`
+        ${comfortLine(th)}${cap(th,'salus_hold_mode')!=null ? floorSwitch(th) : ''}${holdLine(th)}${flowLine(th)}`
         : `<div class="hstate">${outdoor?'õues':'ainult andur'}</div>`}
     </section>`; }).join('');
   return `${unitsSection()}
@@ -763,6 +764,7 @@ function heatView(){
         <li><b>Ajakava</b> – järgib Salus äpis seatud nädalakava (nt öösel jahedam).</li>
         <li><b>Säästu</b> – hoiab madalamat säästutemperatuuri (seatakse Salus äpis).</li>
         <li><b>Väljas</b> – põrand ei küta. Sobib nt kui tuba on liiga soe või aken kaua lahti.</li></ul>
+      <p><b>Mugav põrand</b> (Saluse seade „Mugavalt soe põrand“) hoiab põranda soojana ka siis, kui tuba ise sooja ei vaja – paljajalu on mõnus. Tase 1/2/3 = põrand kütab vähemalt 11/15/19 minutit igas tsüklis. Mida kõrgem tase, seda soojem põrand, aga tuba võib minna seatust soojemaks. Paneel näitab taset; muuta saab <a href="https://eu.premium.salusconnect.io/" target="_blank" rel="noopener">Saluse äpis/portaalis</a> (termostaat → ⚙ → Täpsemad seadistused) – Saluse lüüs ei luba seda kodust muuta.</p>
       <p><b>💧 Läbivoolu soovitus</b> (jaoturi vooluhulgamõõtjal, l/min) arvutatakse viimase ööpäeva põhjal:</p>
       <ul><li><b>Lisa</b> – ring on peaaegu kogu aeg lahti, aga tuba ei jõua sihini → toru kaudu tuleb liiga vähe sooja vett.</li>
         <li><b>Vähenda</b> – tuba on soojem kui seatud, kuigi termostaat kütab vähe → iga lühike kütmine (ka „mugav põrand“) annab liiga palju.</li>
@@ -902,6 +904,24 @@ function unitsSection(){
 
 // ---------- Kütte ajalugu: kui hästi tuba seatud temperatuuri hoiab ----------
 let HOLDS = {}, HOLD_TS = 0, HOLD_BUSY = false;
+// „Mugavalt soe põrand“ tase Saluse lüüsist (HomeyScript, ainult lugemine – lüüs ei luba seda muuta; muudetakse Saluse äpis)
+const COMFORT_SCRIPT = '40bd3ef7-f632-4386-93a2-b066a8860255';
+let COMFORT = null, COMFORT_TS = 0;
+async function loadComfort(){
+  if (Date.now() - COMFORT_TS < 10*60e3) return; COMFORT_TS = Date.now();
+  if (DEMO) { COMFORT = { a:{name:'Kontor',lvl:1}, b:{name:'Hobi',lvl:3}, c:{name:'Elutuba',lvl:1}, d:{name:'Pesuruum',lvl:2}, e:{name:'Köök',lvl:0} }; if (VIEW==='kyte') render(); return; }
+  try { const r = await api(`/app/com.athom.homeyscript/script/${COMFORT_SCRIPT}/run`, { method:'POST', body: JSON.stringify({ args:['{}'] }) });
+    if (r && r.success !== false) { COMFORT = JSON.parse(r.returns); if (VIEW==='kyte') render(); } } catch(e) { COMFORT_TS = Date.now() - 9*60e3; }
+}
+const comfortOf = th => { if (!COMFORT) return undefined; const k = s => (s||'').toLowerCase().slice(0,4);
+  const keys = [k(th.name), k(zones[th.zone]?.name)]; const hit = Object.values(COMFORT).find(c => keys.includes(k(c.name))); return hit ? hit.lvl : null; };
+const COMFORT_TXT = ['väljas', '11 min tsüklis', '15 min tsüklis', '19 min tsüklis'];
+function comfortLine(th){
+  if (cap(th,'salus_hold_mode') == null) return '';   // ainult Saluse põrandatermostaadid
+  const l = comfortOf(th); if (l === undefined) return '';
+  if (l === null) return `<div class="comfort"><span>Mugav põrand</span><b style="color:var(--muted);font-weight:500">tase näha Saluse äpis</b></div>`;
+  return `<div class="comfort" title="Mugavalt soe põrand: hoiab põranda soojana ka siis, kui tuba sooja ei vaja (Tase ${l}: ${COMFORT_TXT[l]||''})"><span>Mugav põrand</span><b>${[1,2,3].map(i => `<i class="${i<=l?'on':''}"></i>`).join('')} ${l ? 'Tase ' + l : 'väljas'}</b></div>`;
+}
 async function loadHold(){
   if (HOLD_BUSY || Date.now() - HOLD_TS < 30*60e3) return;
   HOLD_BUSY = true; HOLD_TS = Date.now();
@@ -936,6 +956,8 @@ function flowAdvice(th){
   if (dev < -0.3 && du >= 70) { const d = dev < -0.8 ? 1 : 0.5;
     return { k:'add', d, short:`Lisa läbivoolu +${fmt(d,1)} l/min${to(d)}`, why:`ring oli lahti ${du}% ajast, aga tuba jäi keskmiselt ${fmt(-dev,1)}° alla seatud taseme – põrandasse ei jõua piisavalt sooja vett` }; }
   if (dev > 0.7 && du < 40) { const d = dev > 1.5 ? 1 : 0.5;
+    const cl = comfortOf(th);
+    if (cl >= 2) return { k:'cut', d, short:`Langeta mugavat põrandat Tase ${cl} → ${cl-1} või vähenda läbivoolu −${fmt(d,1)} l/min`, why:`tuba oli keskmiselt ${fmt(dev,1)}° soojem kui seatud, kuigi päris kütet vaja polnud (${du}% ajast küttesignaal) – mugav põrand (Tase ${cl}, ${COMFORT_TXT[cl]}) kütab üle. Tase muuda Saluse äpis.` };
     return { k:'cut', d, short:`Vähenda läbivoolu −${fmt(d,1)} l/min${to(-d)}`, why:`tuba oli keskmiselt ${fmt(dev,1)}° soojem kui seatud, kuigi termostaat kütab vähe (${du}% ajast) – iga lühike kütmine (ka „mugav põrand“) annab liiga palju sooja` }; }
   if (dev < -0.3) return { k:'info', short:'Läbivool pole põhjus', why:`tuba on jahedam, aga termostaat ei kutsunud palju kütet (${du}%) – kontrolli, kas aken/uks on olnud lahti või seatud temperatuuri muudeti` };
   if (du >= 85) return { k:'edge', short:'Läbivool on piiri peal', why:`hoiab taset, aga ring on lahti ${du}% ajast – külmema ilmaga võib vaja minna +0,5 l/min` };
