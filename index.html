@@ -166,7 +166,8 @@ main{flex:1;min-width:0;padding:18px 16px calc(96px + env(safe-area-inset-bottom
 .etoday span{font-size:11.5px;color:var(--muted)}
 .etoday em{display:block;font-style:normal;font-size:10.5px;line-height:1.35;color:var(--muted);opacity:.85;margin-top:3px}
 .etoday.money{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
-.pchart{position:relative;background:var(--surface2);border-radius:14px;padding:8px 8px 0}.pnone{position:absolute;right:12px;top:40%;width:45%;text-align:center;font-size:12px;color:var(--muted)}
+.pchart{position:relative;background:var(--surface2);border-radius:14px;padding:8px 8px 0;cursor:crosshair;-webkit-tap-highlight-color:transparent}.pchart rect.sel{stroke:var(--text);stroke-width:2;opacity:1}
+.ptip{display:none;position:absolute;top:4px;z-index:2;pointer-events:none;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:5px 9px;font-size:11.5px;line-height:1.3;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.25)}.ptip b{display:block;font-size:14px;font-weight:600}.ptip span{color:var(--muted)}.pnone{position:absolute;right:12px;top:40%;width:45%;text-align:center;font-size:12px;color:var(--muted)}
 .ptitle{font-size:12px;font-weight:600;margin:12px 0 6px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
 .kv small,.etoday small{font-size:12px;font-weight:500;color:var(--muted)}
 .socbar{height:8px;border-radius:8px;background:var(--track);overflow:hidden;margin-top:6px}
@@ -543,7 +544,7 @@ function render(){
   LAST_VIEW = VIEW;
   requestAnimationFrame(() => { if (sameView && Math.abs(window.scrollY - y) > 2) window.scrollTo(0, y); });
   setTimeout(() => {
-    if (VIEW==='energia') energyInline(ENERGY_RES);
+    if (VIEW==='energia') { energyInline(ENERGY_RES); if (PSEL != null) { const b = document.querySelector('.pchart'); if (b) { const r = b.querySelector('svg').getBoundingClientRect(); pTip({ currentTarget:b, clientX: r.left + ((PSEL - PCH.m0)/3600e3 + 0.5)/48 * r.width, isTrusted:true }); } } }
     if (VIEW==='kyte') { loadHold(); loadComfort(); heatEnergy(HE_RES); nibeStats(); }
     if (['energia','ylevaade'].includes(VIEW)) loadEnergyToday();
     if (['ylevaade','ohk'].includes(VIEW)) loadVars();
@@ -1514,6 +1515,30 @@ async function loadEnergyToday(){
   if (['energia','ylevaade'].includes(VIEW)) render();
 }
 let ETAB = 'kwh';
+// Hinnagraafiku kohtspikker: hiir üle tulba või puudutus (tahvel/telefon) näitab kellaaega ja hinda
+let PCH = { hours:[], m0:0 }, PSEL = null, PSEL_TAP = false;
+function pTipTxt(t){
+  const e = PCH.hours.find(x => x[0] === t); if (!e) return '';
+  const d = new Date(t), today = new Date().setHours(0,0,0,0), day = t < today + 864e5 ? 'täna' : 'homme';
+  const hh = x => String(new Date(x).getHours()).padStart(2,'0');
+  return `<b>${fmt(e[1]*100,1)} s/kWh</b><span>${day} ${hh(t)}:00–${hh(t+3600e3)}:00</span>`;
+}
+function pTip(ev, tap){
+  const box = ev && ev.currentTarget, tip = document.getElementById('ptip');
+  if (!ev) { if (!PSEL_TAP) { PSEL = null; if (tip) tip.style.display = 'none'; document.querySelectorAll('.pchart rect.sel').forEach(r => r.classList.remove('sel')); } return; }
+  if (!ev.isTrusted && !tap) return;
+  const svg = box.querySelector('svg'), r = svg.getBoundingClientRect(), f = (ev.clientX - r.left) / r.width;
+  if (f < 0 || f > 1) return;
+  const t = PCH.m0 + Math.floor(f * 48) * 3600e3, has = PCH.hours.some(x => x[0] === t);
+  if (tap) { if (PSEL_TAP && PSEL === t) { PSEL_TAP = false; PSEL = null; } else if (has) { PSEL_TAP = true; PSEL = t; } }
+  else if (!PSEL_TAP) PSEL = has ? t : null;
+  document.querySelectorAll('.pchart rect').forEach(x => x.classList.toggle('sel', +x.dataset.t === PSEL));
+  if (!tip) return;
+  if (PSEL == null) { tip.style.display = 'none'; return; }
+  tip.innerHTML = pTipTxt(PSEL); tip.style.display = 'block';
+  const pf = ((PSEL - PCH.m0) / 3600e3 + 0.5) / 48, bw = box.getBoundingClientRect().width, w = tip.offsetWidth;
+  tip.style.left = Math.max(4, Math.min(bw - w - 4, pf * r.width + (r.left - box.getBoundingClientRect().left) - w/2)) + 'px';
+}
 // Börsihind täna + homme: tunnikaupa tulbad (15 min hindade keskmine)
 function priceHtml(m, cmp, ct, hh){
   const m0 = new Date().setHours(0,0,0,0), m1 = m0 + 86400e3, P = m.P || [];
@@ -1526,15 +1551,16 @@ function priceHtml(m, cmp, ct, hh){
   const card = (b, l, em, col) => `<div><b${col?` style="color:${col}"`:''}>${b}<small> s</small></b><span>${l}</span>${em?`<em>${em}</em>`:''}</div>`;
   // graafik
   let chart = '';
+  PCH = { hours, m0 };
   if (hours.length) {
     const W = 960, H = 170, top = 14, bot = 22, bw = W/48, mx = Math.max(...hours.map(x=>x[1]), 0.01), mn = Math.min(0, ...hours.map(x=>x[1]));
     const y = v => top + (H-top-bot) * (mx - v) / (mx - mn || 1), y0 = y(0);
     const all = hours.map(x=>x[1]), avg = all.reduce((a,b)=>a+b,0)/all.length;
     const col = v => v < avg*0.8 ? 'var(--green)' : v > avg*1.2 ? 'var(--red)' : '#f59e0b';
     const bars = hours.map(([t,v]) => { const h = Math.round((t-m0)/3600e3), x = h*bw, cur = t === nowH, past = t < nowH;
-      return `<rect x="${x+1.5}" y="${Math.min(y(v),y0)}" width="${bw-3}" height="${Math.max(1,Math.abs(y0-y(v)))}" rx="2" fill="${col(v)}" opacity="${past?0.35:cur?1:0.85}"${cur?' stroke="var(--text)" stroke-width="1.5"':''}><title>${new Date(t).toLocaleString('et-EE',{weekday:'short',hour:'2-digit',minute:'2-digit'})} – ${fmt(v*100,1)} s/kWh</title></rect>`; }).join('');
+      return `<rect data-t="${t}" x="${x+1.5}" y="${Math.min(y(v),y0)}" width="${bw-3}" height="${Math.max(1,Math.abs(y0-y(v)))}" rx="2" fill="${col(v)}" opacity="${past?0.35:cur?1:0.85}"${cur?' stroke="var(--text)" stroke-width="1.5"':''}${PSEL===t?' class="sel"':''}></rect>`; }).join('');
     const ticks = [0,6,12,18,24,30,36,42].map(h => `<text x="${h*bw+2}" y="${H-6}" font-size="11" fill="var(--muted)">${String(h%24).padStart(2,'0')}</text>`).join('');
-    chart = `<div class="pchart"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="width:100%;height:170px;display:block">
+    chart = `<div class="pchart" onmousemove="pTip(event)" onmouseleave="pTip(null)" onclick="pTip(event,1)"><div class="ptip" id="ptip">${PSEL!=null ? pTipTxt(PSEL) : ''}</div><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="width:100%;height:170px;display:block">
       <line x1="${W/2}" y1="0" x2="${W/2}" y2="${H-bot}" stroke="var(--border)" stroke-dasharray="3 3"/>
       <text x="4" y="11" font-size="11" fill="var(--muted)">täna</text>${tom.length?`<text x="${W/2+4}" y="11" font-size="11" fill="var(--muted)">homme</text>`:''}
       ${bars}${ticks}</svg>
