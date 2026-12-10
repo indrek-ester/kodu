@@ -561,7 +561,7 @@ function render(){
     <header class="top">
       <div class="hello"><h1>${VIEW==='ylevaade' ? greeting() : VIEWS.find(([k])=>k===VIEW)[1]}</h1>
         <div class="sub">${now.toLocaleDateString('et-EE',{weekday:'long', day:'numeric', month:'long'})}</div></div>
-      ${out ? `<span class="chip">${icon('thermo',16)}Õues <b>${fmt(cap(out,'measure_temperature'))}°</b></span>` : ''}
+      ${out ? `<span class="chip">${icon('thermo',16)}Õues <b>${fmt(cap(out,'measure_temperature'))}°</b>${cap(out,'measure_humidity')!=null ? ` · <b>${fmt(cap(out,'measure_humidity'),0)}%</b>` : ''}</span>` : ''}
       ${doorChip()}
       ${alarmTxt ? `<span class="chip ${st==='armed'?'alarm-armed':''}">${st==='armed'?'🔒':st==='partially_armed'?'🌙':'🔓'} ${alarmTxt}</span>` : ''}
       <button class="iconbtn" onclick="cycleTheme()" title="Teema: ${THEME}">${icon(THEME==='dark'?'moon':THEME==='light'?'sun':'auto',18)}</button>
@@ -1634,7 +1634,10 @@ const COLORS = ['#f97316','#94a3b8','#3b82f6','#16a34a','#8b5cf6'];
 async function logEntries(devId, c, res){
   const u = 'homey:device:' + devId;
   if (DEMO) { window._dl = window._dl || await (await fetch('demo-log.json')).json().catch(()=>({})); const j=_dl[`${devId}|${c}|${res}`]||{}; return (j.values||[]).filter(p=>p.v!=null).map(p=>({t:new Date(p.t).getTime(),v:p.v})); }
-  const j = await api(`/manager/insights/log/${u}/${u}:${c}/entry?resolution=${res}`);
+  // Sungrow arvesti/aku: Homey ei logi measure_power'it, vaid Energy logi „energy_power“ (sama märk: + ost/laadimine, − müük/tühjenemine)
+  let j = await api(`/manager/insights/log/${u}/${u}:${c}/entry?resolution=${res}`).catch(e => null);
+  if ((!j || !(j.values||[]).length) && c === 'measure_power') j = await api(`/manager/insights/log/${u}/${u}:energy_power/entry?resolution=${res}`).catch(e => null);
+  if (!j) throw new Error('logi pole');
   return (j.values||[]).filter(p => p.v != null).map(p => ({ t: new Date(p.t).getTime(), v: p.v }));
 }
 async function graph(zoneId, res='last24Hours'){
