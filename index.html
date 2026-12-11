@@ -105,7 +105,7 @@ main{flex:1;min-width:0;padding:18px 16px calc(96px + env(safe-area-inset-bottom
 .hello{margin-right:auto;min-width:0}
 .hello h1{margin:0;font-size:24px;font-weight:700;letter-spacing:-.02em}
 .hello .sub{color:var(--muted);font-size:13px;margin-top:1px}
-.chip.door-warn{background:rgba(239,68,68,.14);color:var(--red)}.chip.click{cursor:pointer}
+.chip.door-warn{background:rgba(239,68,68,.14);color:var(--red)}
 .chip{display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 14px;border-radius:999px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow);font-size:13px;white-space:nowrap}
 .chip b{font-weight:600}
 .chip.alarm-armed{background:var(--green-soft);color:var(--green);border-color:transparent}
@@ -458,8 +458,11 @@ function volStep(id, dir){
   d.capabilitiesObj.volume_set = { ...(d.capabilitiesObj.volume_set||{}), value: v }; render();
   clearTimeout(VOL_T[id]); VOL_T[id] = setTimeout(() => setCap(id, 'volume_set', v), 350);
 }
+// ⛔ Turvaseadmeid (lukk, signalisatsioon) paneel EI juhi – ainult näitab olekut.
+const TURVA_KLASS = ['lock','homealarm'], TURVA_CAP = /^(locked|lock_|homealarm_state|secure_lock)/;
 async function setCap(id, c, value){
   const d = devices[id]; if (!d) return;
+  if (TURVA_KLASS.includes(d.class) || TURVA_CAP.test(c)) { toast('Lukku ja signalisatsiooni paneelist ei juhita'); return; }
   d.capabilitiesObj[c] = { ...(d.capabilitiesObj[c]||{}), value };   // kohe ekraanile
   busy.add(id); render();
   try{ await api(`/manager/devices/device/${id}/capability/${c}`, { method:'PUT', body: JSON.stringify({ value }) }); }
@@ -571,16 +574,12 @@ function render(){
     <footer><span class="live-dot"></span><span>${DEMO ? 'DEMO – nupud ei juhi seadmeid' : 'Uuendatud ' + (lastOk ? lastOk.toLocaleTimeString('et-EE') : '–')}</span>
       ${DEMO ? '' : '<a onclick="shareLink()">Lisa teine seade (pereliige)</a><a onclick="logout()">Vaheta võtit</a>'}</footer>`;
 }
-// Yale peauks: olek päises; klõps lukustab (avada paneelist EI saa – turvalisuse pärast). Öine automaatlukustus: Homey flow 23:00 ja 02:00.
+// Yale peauks: AINULT olek (Indrek 11.12: lukku ja signalisatsiooni juhitakse AJAX-i/Yale äpi kaudu, paneelist MITTE). Öine automaatlukustus: Homey flow 22:00.
 function doorChip(){
   const d = all().find(x => x.class === 'lock' && cap(x,'locked') != null); if (!d) return '';
   const lk = cap(d,'locked'), open = cap(d,'alarm_contact');
   const txt = open ? '🚪 Uks lahti' : lk ? '🔒 Uks lukus' : '🔓 Lukust lahti';
-  return `<span class="chip ${!lk ? 'door-warn' : ''} ${!lk && !open ? 'click' : ''}" ${!lk && !open ? `onclick="lockDoor('${d.id}')" title="Vajuta, et lukustada"` : `title="${open ? 'Uks on praegu lahti – sulge, siis saab lukustada' : 'Peauks on lukus'}"`}>${txt}</span>`;
-}
-function lockDoor(id){
-  if (!confirm('Lukustan peaukse?')) return;
-  setCap(id, 'locked', true); toast('🔒 Lukustan peaust…');
+  return `<span class="chip ${!lk ? 'door-warn' : ''}">${txt}</span>`;
 }
 async function shareLink(){
   const url = location.origin + location.pathname + '#k=' + encodeURIComponent(KEY);
