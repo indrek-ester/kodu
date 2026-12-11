@@ -1157,7 +1157,7 @@ function soundView(){
   const tvs = all().filter(d => d.class==='tv');
   return sourcePicker(spk) + `<div class="sec"><h2>${playing.length ? playing.length + ' kõlarit mängib' : 'Kõik kõlarid on vaikselt'}</h2>
       <div style="display:flex;gap:8px;flex-wrap:wrap">${groupButtons(spk)}${playing.length?`<button class="btn sm ghost" onclick="${playing.map(d=>`setCap('${d.id}','speaker_playing',false)`).join(';')}">Peata kõik</button>`:''}</div></div>
-    <div class="grid">${spk.map(d => `<section class="card"><div class="ch"><h3>${esc(zones[d.zone]?.name||'')}</h3>${cap(d,'speaker_playing')?'<span class="pill g">mängib</span>':''}</div>${nowPlaying(d,false)}${stationSelect(d)}${groupRow(d, spk)}</section>`).join('')}</div>
+    <div class="grid">${spk.map(d => `<section class="card"><div class="ch"><h3>${esc(spkTitle(d))}</h3>${cap(d,'speaker_playing')?'<span class="pill g">mängib</span>':''}</div>${nowPlaying(d,false)}${stationSelect(d)}${groupRow(d, spk)}</section>`).join('')}</div>
     ${tvs.length ? `<div class="sec"><h2>Teler</h2></div><div class="grid">${tvs.map(d => { const on = !!cap(d,'onoff'), vol = Math.round((cap(d,'volume_set')||0)*100); return `<section class="card">
       <div class="ch"><div class="t"><span class="ic" style="background:var(--accent-soft);color:var(--accent)">${icon('tv')}</span><div><h3>${esc(d.name)}</h3><div class="muted" style="font-size:12px">${esc(zones[d.zone]?.name||'')}${cap(d,'audio_output')==='audioSystem'?' · heli kõlaritest':''}</div></div></div>
         <button class="btn sm ${on?'':'ghost'}" onclick="setCap('${d.id}','onoff',${!on})">${icon('power',15)}${on?'Sees':'Väljas'}</button></div>
@@ -1174,7 +1174,9 @@ async function loadGroups(force){
   catch(e){ BS_GROUPS = BS_GROUPS || {}; }
   if (VIEW==='heli') render();
 }
-const spkName = id => { const d = devices[id]; return d ? (zones[d.zone]?.name || d.name) : '?'; };
+// 11.12: kui tsoonis on mitu kõlarit (Hobi tuba ja majandusruum: 2 Bluesoundi) → seadme nimi, muidu tsooni nimi
+const spkTitle = d => { const z = zones[d.zone]?.name; if (!z) return d.name; const n = all().filter(x => x.zone === d.zone && x.class === d.class && x.driverId === d.driverId).length; return n > 1 ? d.name : z; };
+const spkName = id => { const d = devices[id]; return d ? spkTitle(d) : '?'; };
 function groupOf(id){   // tagastab [juht, ...liikmed] või null
   const g = BS_GROUPS?.[id]; if (!g) return null;
   const head = g.master || (g.slaves.length ? id : null); if (!head) return null;
