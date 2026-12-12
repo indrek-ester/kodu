@@ -133,6 +133,7 @@ main{flex:1;min-width:0;padding:18px 16px calc(96px + env(safe-area-inset-bottom
 @media (min-width:700px) and (max-width:1099px){ .cols.c3{grid-template-columns:1fr 1fr} .cols.c3>:first-child{grid-column:1/-1} .cols.c2{grid-template-columns:1fr 1fr} }
 
 .pill{display:inline-flex;align-items:center;gap:5px;font-size:12px;padding:4px 10px;border-radius:999px;background:var(--surface2);color:var(--ink2);white-space:nowrap}
+.pill.wrap{white-space:normal;max-width:100%;line-height:1.3;border-radius:14px}
 .pill.g{background:var(--green-soft);color:var(--green)} .pill.r{background:var(--red-soft);color:var(--red)} .pill.a{background:var(--amber-soft);color:#b45309}
 :root[data-theme=dark] .pill.a{color:var(--amber)}
 @media (prefers-color-scheme: dark){ :root:not([data-theme=light]) .pill.a{color:var(--amber)} }
@@ -626,7 +627,7 @@ function overviewView(){
       </section>
       <section class="card pad-lg" onclick="setView('ohk')" style="cursor:pointer">
         <div class="ch"><div class="t"><span class="ic" style="background:color-mix(in srgb,var(--teal) 15%,transparent);color:var(--teal)">${icon('wind')}</span><h3>Õhk</h3></div>
-          ${V ? `<span class="pill">${esc(V.mode || '–')}</span>` : ''}</div>
+          ${V ? `<span class="pill wrap">${esc(V.mode || '–')}</span>` : ''}</div>
         ${co2s.length ? `<div class="big" style="color:${co2Col(co2s[0].v)}">${co2s[0].v}<small> ppm</small></div>
           <div class="muted" style="font-size:12.5px;margin-top:6px">kõrgeim CO₂: ${esc(shortName(co2s[0].d))} · ${co2Txt(co2s[0].v)}</div>` : '<div class="empty">CO₂ andureid pole</div>'}
         <div class="kv">${V ? `<div><b>${fmt(V.sup,0)}<small> m³/h</small></b><span>sissepuhe</span></div><div><b>${fmt(V.ext,0)}<small> m³/h</small></b><span>väljatõmme</span></div>` : V_ERR ? `<div style="grid-column:1/-1"><span>${esc(V_ERR)}</span></div>` : ''}</div>
@@ -1100,7 +1101,7 @@ function airView(){
         ${V ? `<span class="pill ${/korras/i.test(V.fault||'korras')?'g':'r'}">${/korras/i.test(V.fault||'korras') ? 'töötab korras' : esc(V.fault)}</span>` : ''}</div>
       ${V_ERR ? `<div class="note a">${esc(V_ERR)}</div>` : !V ? '<p class="skel">Laen ventilatsiooni andmeid…</p>' : `
       <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:6px">
-        <span class="pill" style="font-size:13px;padding:6px 12px">Režiim: <b>${esc(V.mode||'–')}</b></span>
+        ${String(V.mode||'–').split(' · ').map(t => `<span class="pill wrap" style="font-size:13px;padding:6px 12px"><b>${esc(t)}</b></span>`).join('')}
         ${V.want!=null ? `<span class="pill">soovitud ${fmt(V.want,0)} m³/h</span>` : ''}
         <span class="pill ${V.filter?'a':'g'}">${V.filter ? 'filter määrdunud' : 'filter korras'}</span>
         ${V.away ? '<span class="pill a">puhkuse režiim</span>' : ''}
