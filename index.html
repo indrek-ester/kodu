@@ -1668,9 +1668,73 @@ async function graph(zoneId, res='last24Hours'){
       if (co2.length) html += '<h4>CO₂</h4>' + chartSvg([{label:'CO₂ ppm',color:'#8b5cf6',pts:co2,fill:true}],'');
       if (hum.length) html += '<h4>Niiskus</h4>' + chartSvg([{label:'Niiskus %',color:'#3b82f6',pts:hum,fill:true}],'%');
     }
+    if (th && cap(th,'meter_power') != null) html += `<div id="hpcost"><h4>⚡ Tarbimine ja kulu</h4><p class="skel">Laen…</p></div>`;
     const el = $('#chart'); if (el) el.innerHTML = html;
+    if (th && cap(th,'meter_power') != null) hpCost(th);
   } catch(e){ const el = $('#chart'); if (el) el.innerHTML = `<p class="err">${esc(e.message)}</p>`; }
 }
+// ---------- Seadme tarbimine (kWh-loendur) × börsihind: päevad / kuud ----------
+let HP_TAB = 'paev', HP_DATA = null;
+async function hpCost(dev){
+  const box = document.getElementById('hpcost'); if (!box) return;
+  try {
+    if (!HP_DATA || HP_DATA.id !== dev.id || Date.now() - HP_DATA.ts > 15*60e3) {
+      const [q, h] = await Promise.all([logEntries(dev.id,'meter_power','last3Months').catch(()=>[]), logEntries(dev.id,'meter_power','last14Days').catch(()=>[])]);
+      // pikem ajalugu 6 h sammuga, viimased 14 päeva tunnikaupa
+      const pts = [...q.filter(x => !h.length || x.t < h[0].t), ...h, { t: Date.now(), v: cap(dev,'meter_power') }];
+      if (pts.length < 2) throw new Error('Tarbimise ajalugu veel pole.');
+      const t0 = pts[0].t;
+      const r = await api(`/app/com.athom.homeyscript/script/${PRICE_SCRIPT}/run`, { method:'POST', body: JSON.stringify({ args:[JSON.stringify({ start:new Date(t0).toISOString(), end:new Date().toISOString() })] }) });
+      if (!r || r.success === false) throw new Error('Börsihinda ei saanud');
+      const P = JSON.parse(r.returns).map(([t,v]) => [t*1000, v/1000]);
+      // iga loenduri vahemiku kWh × selle vahemiku keskmine börsihind (+KM)
+      const days = {};
+      for (let i = 1; i < pts.length; i++) {
+        const a = pts[i-1], b = pts[i], kwh = b.v - a.v; if (!(kwh > 0) || kwh > 200) continue;
+        const inP = P.filter(([t]) => t >= a.t && t < b.t).map(x => x[1]);
+        const price = inP.length ? inP.reduce((x,y) => x+y, 0) / inP.length : (priceAt(P, a.t) ?? 0);
+        const k = new Date(a.t); k.setHours(0,0,0,0); const key = k.getTime();
+        const d = days[key] = days[key] || { t: key, kwh: 0, eur: 0 }; d.kwh += kwh; d.eur += kwh * price * KM;
+      }
+      HP_DATA = { id: dev.id, ts: Date.now(), days: Object.values(days).sort((x,y) => x.t - y.t), first: t0 };
+    }
+    hpRender();
+  } catch(e){ box.innerHTML = `<h4>⚡ Tarbimine ja kulu</h4><p class="err">${esc(e.message)}</p>`; }
+}
+function hpRender(){
+  const box = document.getElementById('hpcost'); if (!box || !HP_DATA) return;
+  const D = HP_DATA.days;
+  let rows;
+  if (HP_TAB === 'kuu') {
+    const m = {}; D.forEach(d => { const k = new Date(d.t); k.setDate(1); const key = k.getTime(); const x = m[key] = m[key] || { t:key, kwh:0, eur:0 }; x.kwh += d.kwh; x.eur += d.eur; });
+    rows = Object.values(m).sort((a,b) => a.t - b.t).map(x => ({ ...x, l: new Date(x.t).toLocaleDateString('et-EE',{month:'short'}), full: new Date(x.t).toLocaleDateString('et-EE',{month:'long', year:'numeric'}) }));
+  } else {
+    rows = D.slice(-31).map(x => ({ ...x, l: String(new Date(x.t).getDate()), full: new Date(x.t).toLocaleDateString('et-EE',{weekday:'short', day:'numeric', month:'numeric'}) }));
+  }
+  const now = new Date(), m0 = new Date(now.getFullYear(), now.getMonth(), 1).getTime(), d0 = new Date().setHours(0,0,0,0);
+  const sum = f => D.filter(f).reduce((a,d) => ({ kwh: a.kwh + d.kwh, eur: a.eur + d.eur }), { kwh:0, eur:0 });
+  const today = sum(d => d.t === d0), month = sum(d => d.t >= m0), all = sum(() => true);
+  const W = Math.round(Math.max(300, Math.min(720, (window.innerWidth || 720) - 56))), H = 200, L = 30, R = 6, T = 18, B = 22;
+  const max = Math.max(...rows.map(r => r.kwh), 1), n = rows.length, bw = (W - L - R) / n;
+  const rough = max / 4, mag = Math.pow(10, Math.floor(Math.log10(rough))), step = [1,2,2.5,5,10].map(x => x*mag).find(x => x >= rough), top = Math.ceil(max / step) * step;
+  const y = v => T + (1 - v / top) * (H - T - B);
+  let g = '';
+  for (let v = 0; v <= top + step/1000; v += step) g += `<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-4}" y="${y(v)+4}" text-anchor="end">${fmt(v,0)}</text>`;
+  const every = HP_TAB === 'kuu' ? 1 : Math.ceil(n / (W < 500 ? 8 : 16));
+  rows.forEach((r, i) => { const x = L + i*bw, cur = HP_TAB === 'kuu' ? r.t === m0 : r.t === d0;
+    g += `<rect x="${x + bw*0.12}" y="${y(r.kwh)}" width="${bw*0.76}" height="${Math.max(1, H - B - y(r.kwh))}" rx="2" fill="#f97316" opacity="${cur ? 0.55 : 0.9}" onclick="hpPick(${i})" style="cursor:pointer"/>`;
+    if (bw > 34 || HP_TAB === 'kuu') g += `<text x="${x + bw/2}" y="${y(r.kwh) - 4}" text-anchor="middle" style="fill:var(--ink);font-size:11px">${fmt(r.eur, r.eur < 10 ? 2 : 0)}€</text>`;
+    if (i % every === 0 || HP_TAB === 'kuu') g += `<text x="${x + bw/2}" y="${H-6}" text-anchor="middle">${esc(r.l)}</text>`; });
+  HP_DATA.rows = rows;
+  const tile = (l, x) => `<div class="v"><b>${fmt(x.eur, 2)} €</b><span>${l} · ${fmt(x.kwh, 1)} kWh</span></div>`;
+  box.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin:16px 0 6px"><h4 style="margin:0">⚡ Tarbimine ja kulu</h4>
+      <div class="seg" style="margin:0">${[['paev','Päevad'],['kuu','Kuud']].map(([k,l]) => `<button class="${HP_TAB===k?'on':''}" onclick="HP_TAB='${k}';hpRender()">${l}</button>`).join('')}</div></div>
+    <div class="vals" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px">${tile('täna', today)}${tile('see kuu', month)}${tile('kokku', all)}</div>
+    <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block">${g}</svg>
+    <p class="legend-s" id="hppick">${HP_TAB==='kuu' ? 'Tulp = kuu kWh, number = kulu.' : 'Tulp = päeva kWh, number = kulu.'} Puuduta tulpa täpsema info jaoks. Kulu = börsihind + KM 24 %, võrgutasu ja müüja marginaal pole sees. Ajalugu alates ${new Date(HP_DATA.first).toLocaleDateString('et-EE')}.</p>`;
+}
+function hpPick(i){ const r = HP_DATA?.rows?.[i], el = document.getElementById('hppick'); if (!r || !el) return;
+  el.innerHTML = `<b style="color:var(--ink)">${esc(r.full)}: ${fmt(r.kwh, 1)} kWh · ${fmt(r.eur, 2)} €</b> (keskmiselt ${fmt(r.kwh ? r.eur / r.kwh * 100 : 0, 1)} s/kWh)`; }
 function closeGraph(){ $('#modal').innerHTML=''; }
 document.addEventListener('keydown', e => { if(e.key==='Escape') closeGraph(); });
 
