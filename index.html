@@ -1664,6 +1664,106 @@ async function loadPeriod(k){
   } catch(e){ EPER_DATA[k] = { ts: Date.now() - 9*60e3, err: e.message }; }
   if (VIEW === 'energia' || VIEW === 'ylevaade') render();
 }
+// ===== 19.12 Kulu päevade kaupa + mis mõjutab (garaaž, õuetemperatuur, ahi, saun) =====
+let EDAY = null;
+const ENE_VARS = { ahi:'a11b8b15-7dcd-4485-bc74-da880ffe2827', saun:'f54f0d18-1658-40ff-831a-d3022ec225c5' };
+async function loadDaily(){
+  if (EDAY && (EDAY.busy || Date.now() - EDAY.ts < 15*60e3)) return;
+  EDAY = { busy: true, ts: Date.now() };
+  try {
+    const { grid } = energyDevs(); if (!grid) throw new Error('Võrguarvestit ei leitud.');
+    const hist = async (d, cp) => {
+      const [q, m, h, f] = await Promise.all(['last3Months','last31Days','last14Days','last24Hours'].map(r => logEntries(d.id, cp, r).catch(() => [])));
+      const lay = (base, fine) => fine.length ? [...base.filter(x => x.t < fine[0].t), ...fine] : base;
+      const pts = lay(lay(lay(q, m), h), f); pts.push({ t: Date.now(), v: cap(d,cp) }); return pts;
+    };
+    const [I, X] = await Promise.all([hist(grid,'meter_power.imported'), hist(grid,'meter_power.exported')]);
+    if (I.length < 2) throw new Error('Arvesti ajalugu veel pole.');
+    const d0 = new Date().setHours(0,0,0,0), first = I[0].t, a = Math.max(new Date(first).setHours(0,0,0,0), d0 - 30*864e5);
+    const r = await api(`/app/com.athom.homeyscript/script/${PRICE_SCRIPT}/run`, { method:'POST', body: JSON.stringify({ args:[JSON.stringify({ start:new Date(a - 6*3600e3).toISOString(), end:new Date().toISOString() })] }) });
+    if (!r || r.success === false) throw new Error('Börsihinda ei saanud.');
+    const P = JSON.parse(r.returns).map(([t,v]) => [t*1000, v/1000]);
+    const avgF = (t0, t1, f) => { const v = P.filter(([t]) => t >= t0 && t < t1).map(([t,bv]) => f(t, bv)); return v.length ? v.reduce((x,y) => x+y, 0) / v.length : f(t0, priceAt(P, t0) ?? 0); };
+    const D = {}, day = t => { const k = new Date(t).setHours(0,0,0,0); return D[k] = D[k] || { t: k, kwh: 0, eur: 0, sell: 0, exp: 0, gap: false }; };
+    for (let t = a; t <= d0; t += 864e5) day(t + 3600e3);   // kõik päevad olemas (ka suveaja vahetusel)
+    const walk = (pts, fn) => { for (let i = 1; i < pts.length; i++) { const p0 = pts[i-1], p1 = pts[i], dk = p1.v - p0.v;
+      if (!(dk > 0) || p1.t <= a) continue; fn(day((p0.t + p1.t) / 2), dk, p0, p1); } };
+    walk(I, (x, dk, p0, p1) => { if (dk > 18 * (p1.t - p0.t) / 3.6e6 + 1) for (let t = p0.t; t < p1.t + 864e5; t += 864e5) { const k = new Date(Math.min(t, p1.t)).setHours(0,0,0,0); if (D[k]) D[k].gap = true; } x.kwh += dk; x.eur += dk * avgF(p0.t, p1.t, taisHind); });
+    if (X) walk(X, (x, dk, p0, p1) => { x.exp += dk; x.sell += dk * avgF(p0.t, p1.t, (t,bv) => muukHind(bv)); });
+    // garaaži õhksoojuspump (MELCloud) – oma arvesti
+    const hp = all().find(d => /mecloud|melcloud/i.test(d.driverId||'') && cap(d,'meter_power') != null);
+    let hpN = 0;
+    if (hp) for (let k = 0; k < 3 && !hpN; k++) { try { if (k) { HP_DATA = null; await new Promise(z => setTimeout(z, 2500)); } await hpLoad(hp); (HP_DATA?.days || []).forEach(h => { const x = D[h.t]; if (x) { x.hp = h.kwh; x.hpEur = h.eur; hpN++; } }); } catch(e){} }
+    // õuetemperatuur (Netatmo väliandur), ahi ja saun (CO2-skripti muutujad, alates 19.12)
+    const out = all().find(d => /väli/i.test(d.name||'') && cap(d,'measure_temperature') != null);
+    const [tmp, ahi, saun] = await Promise.all([out ? logEntries(out.id,'measure_temperature','last31Days').catch(() => []) : [], varEntries(ENE_VARS.ahi,'last31Days'), varEntries(ENE_VARS.saun,'last31Days')]);
+    const tSum = {}; tmp.forEach(p => { const k = new Date(p.t).setHours(0,0,0,0); (tSum[k] = tSum[k] || []).push(p.v); });
+    Object.values(D).forEach(x => { const v = tSum[x.t]; if (v) x.temp = v.reduce((s,y) => s+y, 0) / v.length; x.fixed = kuutasuPaev(x.t); x.net = x.eur + x.fixed - x.sell; });
+    ahi.forEach(p => { if (p.v > 0 && D[new Date(p.t).setHours(0,0,0,0)]) D[new Date(p.t).setHours(0,0,0,0)].ahi = true; });
+    saun.forEach(p => { if (p.v > 0 && D[new Date(p.t).setHours(0,0,0,0)]) D[new Date(p.t).setHours(0,0,0,0)].saun = true; });
+    const rows = Object.values(D).sort((x,y) => x.t - y.t);
+    // andmeauk: hüppe päev + eelnevad tühjad päevad + päev, mil ühendus katkes (osaline)
+    rows.forEach((x, i) => { if (!x.gap || x._g) return; let j = i - 1; while (j >= 0 && rows[j].kwh < 1) { rows[j].gap = rows[j]._g = true; j--; } if (j >= 0 && j < i - 1) rows[j].gap = rows[j]._g = true; });
+    // järgmise päeva „auk“: kui päeval oli Homeyl andmeauk, märgi ka eelnev tühi päev
+    // mis mõjutab: kWh vs õuetemperatuur (täispäevad, ilma auguta ja ahjuta)
+    const ok = rows.filter(x => x.t < d0 && !x.gap && x.temp != null && x.kwh > 0 && !x.ahi);
+    let fit = null;
+    if (ok.length >= 7) { const n = ok.length, mx = ok.reduce((s,x) => s + x.temp, 0)/n, my = ok.reduce((s,x) => s + x.kwh, 0)/n;
+      const sxy = ok.reduce((s,x) => s + (x.temp-mx)*(x.kwh-my), 0), sxx = ok.reduce((s,x) => s + (x.temp-mx)**2, 0), syy = ok.reduce((s,x) => s + (x.kwh-my)**2, 0);
+      if (sxx > 0 && syy > 0) { const b = sxy / sxx; fit = { n, b, a: my - b*mx, r2: sxy*sxy/(sxx*syy), price: ok.reduce((s,x) => s + x.eur, 0) / ok.reduce((s,x) => s + x.kwh, 0) }; } }
+    EDAY = { ts: Date.now(), rows, first, fit, hasHp: hpN > 0 };
+  } catch(e){ EDAY = { ts: Date.now() - 14*60e3, err: e.message }; }
+  if (VIEW === 'energia' || VIEW === 'ylevaade') render();
+}
+function dailyHtml(){
+  if (!EDAY || EDAY.busy) { loadDaily(); return `<h4 style="margin:16px 0 6px">📊 Kulu päevade kaupa</h4><p class="skel">Arvutan…</p>`; }
+  if (EDAY.err) return `<h4 style="margin:16px 0 6px">📊 Kulu päevade kaupa</h4><p class="err">${esc(EDAY.err)}</p>`;
+  const rows = EDAY.rows, d0 = new Date().setHours(0,0,0,0);
+  const W = Math.round(Math.max(300, Math.min(720, (window.innerWidth || 720) - 56))), H = 220, L = 30, R = 30, T = 22, B = 22;
+  const n = rows.length, bw = (W - L - R) / n, max = Math.max(...rows.map(x => x.net), 1);
+  const rough = max / 4, mag = Math.pow(10, Math.floor(Math.log10(rough))), step = [1,2,2.5,5,10].map(x => x*mag).find(x => x >= rough), top = Math.ceil(max / step) * step;
+  const y = v => T + (1 - v / top) * (H - T - B);
+  const tv = rows.filter(x => x.temp != null).map(x => x.temp), tMin = Math.floor(Math.min(...tv, 0) / 5) * 5, tMax = Math.ceil(Math.max(...tv, 5) / 5) * 5;
+  const yt = v => T + (1 - (v - tMin) / (tMax - tMin || 1)) * (H - T - B);
+  let g = '';
+  for (let v = 0; v <= top + step/1000; v += step) g += `<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-4}" y="${y(v)+4}" text-anchor="end">${fmt(v,0)}</text>`;
+  for (let v = tMin; v <= tMax; v += 5) g += `<text x="${W-R+4}" y="${yt(v)+4}" style="fill:var(--sky)">${v}°</text>`;
+  const every = Math.ceil(n / (W < 500 ? 8 : 16));
+  rows.forEach((x, i) => { const X0 = L + i*bw + bw*0.12, w = bw*0.76, hpE = Math.min(x.hpEur || 0, x.eur), rest = Math.max(0, x.eur - hpE - x.sell);
+    const op = x.t === d0 ? 0.55 : x.gap ? 0.35 : 0.9; let yy = H - B;
+    const seg = (v, col) => { if (!(v > 0)) return; const h = Math.max(1, (H - T - B) * v / top); yy -= h; g += `<rect x="${X0}" y="${yy}" width="${w}" height="${h}" fill="${col}" opacity="${op}"/>`; };
+    seg(x.fixed, '#94a3b8'); seg(hpE, '#f97316'); seg(rest, '#3b82f6');
+    g += `<rect x="${L + i*bw}" y="${T}" width="${bw}" height="${H - T - B}" fill="transparent" onclick="edPick(${i})" style="cursor:pointer"/>`;
+    const ic = (x.ahi ? '🔥' : '') + (x.saun ? '🧖' : '') + (x.gap ? '⚠' : '');
+    if (ic) g += `<text x="${L + i*bw + bw/2}" y="${yy - 3}" text-anchor="middle" style="font-size:${bw < 14 ? 8 : 10}px">${ic}</text>`;
+    if (i % every === 0) g += `<text x="${L + i*bw + bw/2}" y="${H-6}" text-anchor="middle">${new Date(x.t).getDate()}</text>`; });
+  const tp = rows.map((x, i) => x.temp == null ? null : [L + i*bw + bw/2, yt(x.temp)]).filter(Boolean);
+  if (tp.length > 1) g += `<polyline points="${tp.map(p => p.map(v => v.toFixed(1)).join(',')).join(' ')}" fill="none" stroke="var(--sky)" stroke-width="2" stroke-dasharray="4 3"/>` + tp.map(p => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="2.2" fill="var(--sky)"/>`).join('');
+  // mis mõjutab
+  const full = rows.filter(x => x.t < d0 && !x.gap), sum = f => full.reduce((s,x) => s + (f(x) || 0), 0);
+  const tot = sum(x => x.net), hpTot = sum(x => x.hpEur), fixTot = sum(x => x.fixed);
+  const f = EDAY.fit, li = [];
+  if (f && f.b < 0 && f.r2 > 0.25) li.push(`🌡 <b>Õuetemperatuur on suurim mõjutaja:</b> iga kraad külmemat ≈ <b>+${fmt(-f.b,1)} kWh</b> päevas ehk umbes <b>+${fmt(-f.b * f.price,2)} €</b> (${f.n} päeva põhjal${f.r2 < 0.5 ? ', seos keskmine' : ''}).`);
+  else if (f) li.push(`🌡 Õuetemperatuuri ja tarbimise seos on veel nõrk (${f.n} päeva) – vaja rohkem andmeid.`);
+  if (EDAY.hasHp && tot > 0) li.push(`🟧 <b>Garaaži õhksoojuspump</b> = ${fmt(hpTot,2)} € ehk ${fmt(hpTot / tot * 100,0)} % kulust (${full.length} täispäeva).`);
+  if (tot > 0) li.push(`⬜ <b>Kuutasud</b> (võrk + Enefit) = ${fmt(fixTot,2)} € – need tulevad tarbimisest sõltumata.`);
+  const ahiD = full.filter(x => x.ahi && x.temp != null);
+  if (f && ahiD.length) { const diff = ahiD.reduce((s,x) => s + (f.a + f.b*x.temp) - x.kwh, 0) / ahiD.length;
+    li.push(`🔥 <b>Ahjupäevad</b> (${ahiD.length}): kulus keskmiselt ${diff >= 0 ? `<b>${fmt(diff,1)} kWh vähem</b> (≈ ${fmt(diff * f.price,2)} € kokkuhoid)` : `${fmt(-diff,1)} kWh rohkem`} kui sama ilmaga tavapäeval.`); }
+  else li.push(`🔥 <b>Ahi ja saun:</b> märgin need graafikule alates 19.12 – vajuta ahju kütmisel Homeys/paneelil nuppu „🔥 Ahi – ventilatsioon“, siis paneel näeb seda ja arvutab, palju ahi kokku hoiab.`);
+  const top3 = [...full].sort((p,q) => q.net - p.net).slice(0, 3).map(x => `${new Date(x.t).toLocaleDateString('et-EE',{weekday:'short', day:'numeric', month:'numeric'})} ${fmt(x.net,2)} €${x.temp != null ? ` (õues ${fmt(x.temp,1)}°)` : ''}`);
+  if (top3.length) li.push(`📈 Kalleimad päevad: ${top3.join(' · ')}`);
+  return `<h4 style="margin:16px 0 6px">📊 Kulu päevade kaupa</h4>
+    <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block">${g}</svg>
+    <div class="legend-s" style="display:flex;flex-wrap:wrap;gap:4px 12px;margin:4px 0"><span><i style="display:inline-block;width:10px;height:10px;background:#3b82f6;border-radius:2px"></i> maja (NIBE, pesumasinad, saun…)</span>${EDAY.hasHp ? `<span><i style="display:inline-block;width:10px;height:10px;background:#f97316;border-radius:2px"></i> garaaži soojuspump</span>` : ''}<span><i style="display:inline-block;width:10px;height:10px;background:#94a3b8;border-radius:2px"></i> kuutasud</span><span style="color:var(--sky)">- - õuetemp.</span><span>🔥 ahi · 🧖 saun · ⚠ andmeauk</span></div>
+    <p class="legend-s" id="edpick">Puuduta tulpa – näed päeva lahti. Summad koos KM-iga, müük maha arvestatud.</p>
+    <div class="card" style="padding:12px 14px;margin-top:8px;background:var(--surface)"><b style="font-size:13px">Mis kulu mõjutab</b><ul style="margin:6px 0 0;padding-left:18px;font-size:12.5px;line-height:1.55">${li.map(s => `<li>${s}</li>`).join('')}</ul>
+    <div class="muted" style="font-size:11px;margin-top:6px">Pesumasinaid ja NIBE-t Homey eraldi ei mõõda – need on sinises osas koos.</div></div>`;
+}
+function edPick(i){ const x = EDAY?.rows?.[i], el = document.getElementById('edpick'); if (!x || !el) return;
+  const rest = x.kwh - (x.hp || 0);
+  el.innerHTML = `<b style="color:var(--ink)">${new Date(x.t).toLocaleDateString('et-EE',{weekday:'long', day:'numeric', month:'numeric'})}: ${fmt(x.net,2)} €</b>${x.t === new Date().setHours(0,0,0,0) ? ' (päev pooleli)' : ''}<br>
+    ostetud ${fmt(x.kwh,1)} kWh · ${fmt(x.eur,2)} € (keskm. ${fmt(x.kwh ? x.eur / x.kwh * 100 : 0,1)} s/kWh)${x.hp != null ? ` · garaaž ${fmt(x.hp,1)} kWh ${fmt(x.hpEur,2)} € · maja ${fmt(Math.max(0,rest),1)} kWh` : ''} · kuutasu ${fmt(x.fixed,2)} €${x.sell > 0.005 ? ` · müük −${fmt(x.sell,2)} €` : ''}${x.temp != null ? ` · õues ${fmt(x.temp,1)}°` : ''}${x.ahi ? ' · 🔥 ahi köeti' : ''}${x.saun ? ' · 🧖 saun' : ''}${x.gap ? '<br>⚠ Homey ei saanud sel ajal arvesti andmeid – kogus tuli järgmisel päeval korraga.' : ''}`; }
 function energyToday(){
   const e = ETODAY; const { pv } = energyDevs();
   const k = v => v==null ? '–' : fmt(v,1) + '<small> kWh</small>';
@@ -1704,7 +1804,7 @@ function energyToday(){
         <div style="font-size:30px;font-weight:700;line-height:1.2">${fmt(m.net,2)} €</div>
         ${prog!=null ? `<div class="muted" style="font-size:12.5px">Kuu lõpuks tuleb arveks umbes <b style="color:var(--ink)">${fmt(prog,0)} €</b> (kui tarbimine jätkub samamoodi)</div>` : ''}
         <div class="muted" style="font-size:11.5px;margin-top:4px">= ostetud elekter ${fmt(m.buy,2)} € + kuutasud ${fmt(m.fixed,2)} € − müük ${fmt(m.sell,2)} €</div></div>`;
-      return head + `<div class="etoday money">
+      return head + dailyHtml() + `<div class="etoday money" style="margin-top:12px">
     <div><b style="color:var(--red)">${eu(m.buy)}</b><span>ostetud elekter</span><em>${e?.imp!=null ? fmt(e.imp,1)+' kWh · ' : ''}börs ${fmt(m.buyBors||0,2)} € + võrk ja tasud ${fmt(m.buyFees||0,2)} €</em></div>
     <div><b>${eu(m.fixed)}</b><span>kuutasud (${EPER==='tana' ? 'tänane' : 'perioodi'} osa)</span><em>võrk 24,96 € + Enefit 3,24 € kuus + KM</em></div>
     <div><b style="color:var(--green)">${eu(m.sell)}</b><span>teenisin müügist</span><em>${e?.exp!=null ? fmt(e.exp,1)+' kWh võrku · ' : ''}börsihind − tasakaalustamistasu</em></div>
