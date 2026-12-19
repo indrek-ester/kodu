@@ -351,6 +351,8 @@ footer a{color:inherit;cursor:pointer;text-decoration:underline}
 .skel{color:var(--muted);font-size:13px;padding:8px 2px}
 .empty{color:var(--muted);font-size:13px}
 @media (prefers-reduced-motion: reduce){ *{animation:none!important;transition:none!important} }
+.hzw[data-r="24"] .hz7,.hzw[data-r="7"] .hz24{display:none}
+.hzw[data-r="24"] .b24,.hzw[data-r="7"] .b7{background:var(--surface);color:var(--ink);box-shadow:var(--shadow)}
 </style>
 </head>
 <body>
@@ -853,8 +855,11 @@ async function nibeCompStats(){
   const days = new Map(); const st7 = hz7.length>1 ? (hz7[1].t-hz7[0].t)/3600e3 : 0;
   hz7.forEach(p => { const k = new Date(p.t).toLocaleDateString('et-EE',{weekday:'short',day:'numeric',month:'numeric'}); days.set(k, (days.get(k)||0) + (p.v>0 ? st7 : 0)); });
   const dl = [...days.entries()], dmax = Math.max(1, ...dl.map(x=>x[1]));
-  const bars = dl.length > 1 ? `<h4 style="margin:14px 0 6px;font-size:13px;font-weight:600">Kompressori töötunnid päevas</h4>
-    <div style="display:flex;gap:6px;align-items:flex-end;height:90px">${dl.map(([k,h]) => `<div style="flex:1;text-align:center;font-size:11px;color:var(--muted)"><div style="font-weight:600;color:var(--text)">${fmt(h,1)}</div><div style="height:${Math.max(2,Math.round(h/dmax*55))}px;background:var(--green);border-radius:6px;margin:3px 0"></div>${esc(k)}</div>`).join('')}</div>` : '';
+  const hzS = pts => [{ label:'Kompressor', color:'#22c55e', pts, fill:true }];
+  const bars = hz.length > 1 ? `<div class="hzw" data-r="${NIBE_HZR}" style="margin-top:14px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px"><h4 style="margin:0;font-size:13px;font-weight:600">Kompressori sagedus (Hz)</h4>
+      <div class="seg" style="margin:0"><button class="b24" onclick="nibeHzR('24')">24 h</button><button class="b7" onclick="nibeHzR('7')">7 päeva</button></div></div>
+      <div class="hz24">${chartSvg(hzS(hz), ' Hz')}</div><div class="hz7">${hz7.length > 1 ? chartSvg(hzS(hz7), ' Hz') : '<p class="empty">Ajalugu koguneb.</p>'}</div>
+      <p class="legend-s">0 = kompressor seisab. Pikalt ühtlane madal sagedus = tõhus töö; sagedased tipud ja seisakud = lühikesed tsüklid.</p></div>` : '';
   return `<div class="vals" style="margin-top:10px">
     <div class="v"><b style="color:var(--green)">${fmt(r.hours,1)}<small> h</small></b><span>kompressor töötas (${pct}% ajast)</span></div>
     <div class="v"><b>${r.starts}×</b><span>käivitusi</span></div>
@@ -864,7 +869,9 @@ async function nibeCompStats(){
     ${r.starts > 0 && r.hours/r.starts < 0.5 ? '<p class="legend-s">⚠ Lühikesed töötsüklid (alla 30 min käivituse kohta) kulutavad kompressorit – tasub kontrollida kütte­kõverat/kraadminutite seadeid.</p>' : ''}
     <p class="legend-s">Mõõdetud ${fmt(r.span,0)} h jooksul, 5-min täpsusega.</p>${bars}`;
 }
-const NIBE_STATS = { html:'', ts:0, busy:false };   // vahemälu 5 min – muidu iga värskendus joonistaks ploki uuesti (vilkumine)
+const NIBE_STATS = { html:'', ts:0, busy:false };
+let NIBE_HZR = '24';
+function nibeHzR(r){ NIBE_HZR = r; const el = document.getElementById('nibestats'); if (!el) return; el.querySelectorAll('.hzw').forEach(w => w.dataset.r = r); NIBE_STATS.html = el.innerHTML; }   // vahemälu 5 min – muidu iga värskendus joonistaks ploki uuesti (vilkumine)
 async function nibeStats(){
   const box = document.getElementById('nibestats'); if (!box) return;
   if (NIBE_STATS.busy || (NIBE_STATS.html && Date.now() - NIBE_STATS.ts < 5*60e3)) return;
@@ -910,6 +917,7 @@ function unitsSection(){
         ${w!=null?`<div class="v"><b>${fmt(w,0)}<small> W</small></b><span>võimsus praegu</span></div>`:''}
         ${cap(d,'meter_power')!=null?`<div class="v"><b>${fmt(cap(d,'meter_power'),0)}<small> kWh</small></b><span>kokku tarbinud</span></div>`:''}
       </div>
+      ${cap(d,'meter_power')!=null ? `<div id="hpcard">${hpCardHtml(d)}</div>` : ''}
       ${on ? `<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px">
         <div class="stepper"><button onclick="changeTarget('${d.id}',-1)">−</button><b>${fmt(tg,0)}°</b><button onclick="changeTarget('${d.id}',1)">+</button></div>
         <div class="seg" style="margin:0">${['heat','cool','auto','dry','fan'].map(k => `<button class="${m===k?'on':''}" onclick="setCap('${d.id}','thermostat_mode','${k}')">${AC_MODE[k]}</button>`).join('')}</div></div>` : ''}
@@ -1609,6 +1617,47 @@ function priceHtml(m, cmp, ct, hh){
     ${c3m ? card(ct(c3m[1]),'odavaim 3 h','kell '+hh(c3m[0])+'–'+hh(c3m[0]+3*3600e3)) : ''}
     </div>` : `<p class="muted" style="font-size:12px;margin:0">Homseid hindu veel pole – Nord Pool avaldab need iga päev u kell 14 (Eesti aja järgi). Paneel toob need ise.</p>`}`;
 }
+// 19.12 Kulu vahelehe periood: täna / eile / see nädal / eelmine nädal / see kuu / eelmine kuu
+let EPER = 'tana'; const EPER_DATA = {};
+const EPERS = [['tana','Täna'],['eile','Eile'],['nadal','See nädal'],['enadal','Eelmine nädal'],['kuu','See kuu'],['ekuu','Eelmine kuu']];
+function perRange(k){
+  const d0 = new Date(); d0.setHours(0,0,0,0); const t = d0.getTime(), wd = (d0.getDay() + 6) % 7;
+  const mon = new Date(t); mon.setDate(mon.getDate() - wd);
+  const m1 = new Date(d0.getFullYear(), d0.getMonth(), 1), pm1 = new Date(d0.getFullYear(), d0.getMonth() - 1, 1);
+  const prevMon = new Date(mon); prevMon.setDate(prevMon.getDate() - 7);
+  return { tana: [t, Date.now()], kokku: [0, Date.now()], eile: [t - 864e5, t], nadal: [mon.getTime(), Date.now()], enadal: [prevMon.getTime(), mon.getTime()], kuu: [m1.getTime(), Date.now()], ekuu: [pm1.getTime(), m1.getTime()] }[k];
+}
+async function loadPeriod(k){
+  const c = EPER_DATA[k]; if (c && (c.busy || Date.now() - c.ts < 10*60e3)) return;
+  EPER_DATA[k] = { busy: true, ts: Date.now() };
+  try {
+    const [a, b] = perRange(k), { pv, grid } = energyDevs();
+    // loenduri ajalugu: 6 h samm (kuu/3 kuud), 1 h (14 p), 5 min (24 h) + praegune väärtus
+    const hist = async (d, cp) => {
+      if (!d || cap(d,cp) == null) return null;
+      const [q, m, h, f] = await Promise.all(['last3Months','last31Days','last14Days','last24Hours'].map(r => logEntries(d.id, cp, r).catch(() => [])));
+      const lay = (base, fine) => fine.length ? [...base.filter(x => x.t < fine[0].t), ...fine] : base;
+      const pts = lay(lay(lay(q, m), h), f); pts.push({ t: Date.now(), v: cap(d,cp) }); return pts;
+    };
+    const [I, X, S] = await Promise.all([hist(grid,'meter_power.imported'), hist(grid,'meter_power.exported'), hist(pv,'meter_power')]);
+    const first = Math.min(...[I, X, S].filter(Boolean).map(x => x[0]?.t ?? Infinity));
+    const r = await api(`/app/com.athom.homeyscript/script/${PRICE_SCRIPT}/run`, { method:'POST', body: JSON.stringify({ args:[JSON.stringify({ start:new Date(Math.max(a, first) - 6*3600e3).toISOString(), end:new Date(b).toISOString() })] }) });
+    if (!r || r.success === false) throw new Error('börsihinda ei saanud');
+    const P = JSON.parse(r.returns).map(([t,v]) => [t*1000, v/1000]);
+    // vahemiku keskmine (hinnapunktid vahemikus; pikem auk → keskmine üle kõigi 15 min hindade)
+    const avgF = (t0, t1, f) => { const v = P.filter(([t]) => t >= t0 && t < t1).map(([t,bv]) => f(t, bv)); return v.length ? v.reduce((x,y) => x+y, 0) / v.length : f(t0, priceAt(P, t0) ?? 0); };
+    let gap = false;   // 25 A liitumine ≈ 17 kW → suurem hüpe = Homey ei saanud vahepeal andmeid, kogus tuli hiljem korraga
+    const sum = (pts, f) => { let kwh = 0, eur = 0; if (pts) for (let i = 1; i < pts.length; i++) { const p0 = pts[i-1], p1 = pts[i], dk = p1.v - p0.v;
+        if (!(dk > 0) || p0.t < a || p0.t >= b) continue; if (dk > 18 * (p1.t - p0.t) / 3.6e6 + 1) gap = true; kwh += dk; eur += dk * avgF(p0.t, p1.t, f); } return { kwh, eur }; };
+    const iB = sum(I, (t,bv) => bv * KM), iF = sum(I, t => lisaKwh(t) * KM), xS = sum(X, (t,bv) => muukHind(bv));
+    const sF = sum(S, taisHind), xF = sum(X, taisHind);
+    let fixed = 0; for (let t = a; t < b; t += 864e5) fixed += kuutasuPaev(t) * Math.min(1, (b - t) / 864e5);
+    EPER_DATA[k] = { ts: Date.now(), a, b, first, gap, imp: I ? iB.kwh : null, exp: X ? xS.kwh : null, sol: S ? sF.kwh : null,
+      buyBors: iB.eur, buyFees: iF.eur, buy: iB.eur + iF.eur, sell: xS.eur, fixed, net: iB.eur + iF.eur + fixed - xS.eur,
+      saved: S ? Math.max(0, sF.eur - xF.eur) : null, solUsedKwh: S ? Math.max(0, sF.kwh - xS.kwh) : null };
+  } catch(e){ EPER_DATA[k] = { ts: Date.now() - 9*60e3, err: e.message }; }
+  if (VIEW === 'energia' || VIEW === 'ylevaade') render();
+}
 function energyToday(){
   const e = ETODAY; const { pv } = energyDevs();
   const k = v => v==null ? '–' : fmt(v,1) + '<small> kWh</small>';
@@ -1631,15 +1680,25 @@ function energyToday(){
   const moneyHtml = !m ? '' : (() => {
     const hh = t => t==null ? '' : new Date(t).toLocaleTimeString('et-EE',{hour:'2-digit',minute:'2-digit'});
     const cmp = m.now==null || m.avg==null ? '' : m.now < m.avg*0.85 ? 'odavam kui päeva keskmine – hea aeg tarbida' : m.now > m.avg*1.15 ? 'kallim kui päeva keskmine – tasub oodata' : 'umbes päeva keskmine';
-    return { raha: `<div class="etoday money">
+    const pSel = `<select class="station" style="width:auto;margin:0 0 10px" onchange="EPER=this.value;render()">${EPERS.map(([k,l]) => `<option value="${k}"${EPER===k?' selected':''}>${l}</option>`).join('')}</select>`;
+    let pm = m, pe = e, pNote = '';
+    if (EPER !== 'tana') { const pd = EPER_DATA[EPER];
+      if (!pd || pd.busy) { loadPeriod(EPER); pm = null; }
+      else if (pd.err) pm = null, pNote = `<p class="err">${esc(pd.err)}</p>`;
+      else { pm = pd; pe = { imp: pd.imp, exp: pd.exp };
+        if (pd.first > pd.a) pNote = `<div class="muted" style="font-size:11px;margin-bottom:6px">Andmed alates ${new Date(pd.first).toLocaleDateString('et-EE')} (päikesejaam lisati Homeysse 29.11) – periood pole täielik.</div>`;
+        if (pd.gap) pNote += `<div class="muted" style="font-size:11px;margin-bottom:6px">⚠ Vahepeal ei saanud Homey arvesti andmeid (nt 17.–19.12 päikesejaama IP vahetus) – see tarbimine on arvestatud hetke, mil ühendus taastus.</div>`; } }
+    if (!pm) return { raha: pSel + (pNote || '<p class="skel">Arvutan…</p>'), hind: priceHtml(m, cmp, ct, hh) };
+    const pLbl = (EPERS.find(x => x[0]===EPER) || [,''])[1].toLowerCase();
+    return { raha: pSel + pNote + (() => { const m = pm, e = pe; return `<div class="etoday money">
     <div><b style="color:var(--red)">${eu(m.buy)}</b><span>ostetud elekter</span><em>${e?.imp!=null ? fmt(e.imp,1)+' kWh · ' : ''}börs ${fmt(m.buyBors||0,2)} € + võrk ja tasud ${fmt(m.buyFees||0,2)} €</em></div>
-    <div><b>${eu(m.fixed)}</b><span>kuutasud (tänane osa)</span><em>võrk 24,96 € + Enefit 3,24 € kuus + KM</em></div>
+    <div><b>${eu(m.fixed)}</b><span>kuutasud (${EPER==='tana' ? 'tänane' : 'perioodi'} osa)</span><em>võrk 24,96 € + Enefit 3,24 € kuus + KM</em></div>
     <div><b style="color:var(--green)">${eu(m.sell)}</b><span>teenisin müügist</span><em>${e?.exp!=null ? fmt(e.exp,1)+' kWh võrku · ' : ''}börsihind − tasakaalustamistasu</em></div>
-    <div><b>${eu(m.net)}</b><span>elekter maksis täna kokku</span><em>ostetud + kuutasud − müük</em></div>
+    <div><b>${eu(m.net)}</b><span>elekter maksis ${pLbl} kokku</span><em>ostetud + kuutasud − müük</em></div>
     <div><b style="color:#f59e0b">${eu(m.saved)}</b><span>päike hoidis kokku</span><em>${m.solUsedKwh!=null ? fmt(m.solUsedKwh,1)+' kWh oma päikest · ' : ''}ei pidanud ostma täishinnaga</em></div>
-  </div><div class="muted" style="font-size:11px;margin-top:6px">Sinu leping: Enefit „Muutuv“ (börsihind, marginaali pole) + Elektrilevi „Võrk 4“ – võrgutasu päeval 3,69 / öösel 2,10 s, taastuvenergia 0,84 + varustuskindlus 0,76 + aktsiis 0,21 + tasakaalustamine 0,37 s/kWh, kõik + KM 24 %. Müügitulu on ilma KM-ita, sest eraisikuna müües käibemaksu ei saa (arvel „Ei ole käive“).</div>`,
+  </div><div class="muted" style="font-size:11px;margin-top:6px">Sinu leping: Enefit „Muutuv“ (börsihind, marginaali pole) + Elektrilevi „Võrk 4“ – võrgutasu päeval 3,69 / öösel 2,10 s, taastuvenergia 0,84 + varustuskindlus 0,76 + aktsiis 0,21 + tasakaalustamine 0,37 s/kWh, kõik + KM 24 %. Müügitulu on ilma KM-ita, sest eraisikuna müües käibemaksu ei saa (arvel „Ei ole käive“).</div>`; })(),
     hind: priceHtml(m, cmp, ct, hh) }; })();
-  return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px"><span class="muted" style="font-size:12px">${ETAB==='hind' ? 'Täna ja homme · koos KM-iga' : ETAB==='raha' ? 'Täna alates südaööst · kõik summad koos KM-iga' : 'Täna alates südaööst'}</span>
+  return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px"><span class="muted" style="font-size:12px">${ETAB==='hind' ? 'Täna ja homme · koos KM-iga' : ETAB==='raha' ? 'Kõik summad koos KM-iga' : 'Täna alates südaööst'}</span>
     <div class="seg" style="margin:0">${tabs.map(([k,l]) => `<button class="${ETAB===k?'on':''}" onclick="ETAB='${k}';render()">${l}</button>`).join('')}</div></div>
     ${ETAB==='raha' ? moneyHtml.raha : ETAB==='hind' ? moneyHtml.hind : kwhHtml}`;
 }
@@ -1689,9 +1748,8 @@ async function graph(zoneId, res='last24Hours'){
 }
 // ---------- Seadme tarbimine (kWh-loendur) × börsihind: päevad / kuud ----------
 let HP_TAB = 'paev', HP_DATA = null;
-async function hpCost(dev){
-  const box = document.getElementById('hpcost'); if (!box) return;
-  try {
+let HP_BUSY = false, HP_PER = 'kuu';
+async function hpLoad(dev){
     if (!HP_DATA || HP_DATA.id !== dev.id || Date.now() - HP_DATA.ts > 15*60e3) {
       const [q, h] = await Promise.all([logEntries(dev.id,'meter_power','last3Months').catch(()=>[]), logEntries(dev.id,'meter_power','last14Days').catch(()=>[])]);
       // pikem ajalugu 6 h sammuga, viimased 14 päeva tunnikaupa
@@ -1712,7 +1770,10 @@ async function hpCost(dev){
       }
       HP_DATA = { id: dev.id, ts: Date.now(), days: Object.values(days).sort((x,y) => x.t - y.t), first: t0 };
     }
-    hpRender();
+}
+async function hpCost(dev){
+  const box = document.getElementById('hpcost'); if (!box) return;
+  try { await hpLoad(dev); hpRender();
   } catch(e){ box.innerHTML = `<h4>⚡ Tarbimine ja kulu</h4><p class="err">${esc(e.message)}</p>`; }
 }
 function hpRender(){
@@ -1798,6 +1859,25 @@ function chartSvg(series, unit){
   const cid = 'ch' + (++CH_ID);
   CHARTS[cid] = { series, unit, t0, t1, v0, v1, W, H, L, R, T, B, span };
   return `<div class="legend">${last}</div><div class="chwrap" id="${cid}" onpointermove="chHover(event,'${cid}')" onpointerdown="chHover(event,'${cid}')" onpointerleave="chOut('${cid}')"><svg viewBox="0 0 ${W} ${H}" role="img"><defs>${defs}</defs>${g}${lines}<g class="chcur" style="display:none"><line y1="${T}" y2="${H-B}" stroke="var(--muted)" stroke-dasharray="3 3"/>${series.map(s=>`<circle r="4.5" fill="${s.color}" stroke="var(--surface)" stroke-width="2"/>`).join('')}</g></svg><div class="chtip" style="display:none"></div></div>`;
+}
+// Garaaži soojuspumba kaardil: kulu valitud perioodil (täishind koos KM-iga)
+const HP_PERS = [['tana','Täna'],['eile','Eile'],['nadal','See nädal'],['enadal','Eelmine nädal'],['kuu','See kuu'],['ekuu','Eelmine kuu'],['kokku','Kokku']];
+function hpCardHtml(d){
+  if (!d) return '';
+  if (!HP_DATA || HP_DATA.id !== d.id || Date.now() - HP_DATA.ts > 15*60e3) {
+    if (!HP_BUSY) { HP_BUSY = true; hpLoad(d).catch(() => {}).finally(() => { HP_BUSY = false; const el = document.getElementById('hpcard'); if (el && HP_DATA) el.innerHTML = hpCardHtml(d); }); }
+    if (!HP_DATA || HP_DATA.id !== d.id) return '<p class="skel" style="margin:12px 0 0">Arvutan kulu…</p>';
+  }
+  const [a, b] = perRange(HP_PER), sel = HP_DATA.days.filter(x => x.t >= a - 1 && x.t < b);
+  const kwh = sel.reduce((x,y) => x + y.kwh, 0), eur = sel.reduce((x,y) => x + y.eur, 0), dn = Math.max(1, Math.ceil((Math.min(b, Date.now()) - Math.max(a, HP_DATA.first)) / 864e5));
+  return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin:12px 0 6px"><span class="muted" style="font-size:12.5px">Kulu koos KM-iga</span>
+      <select class="station" style="width:auto;margin:0" onchange="HP_PER=this.value;document.getElementById('hpcard').innerHTML=hpCardHtml(all().find(x=>x.id==='${d.id}'))">${HP_PERS.map(([k,l]) => `<option value="${k}"${HP_PER===k?' selected':''}>${l}</option>`).join('')}</select></div>
+    <div class="vals">
+      <div class="v"><b style="color:var(--red)">${fmt(eur,2)}<small> €</small></b><span>kulu</span></div>
+      <div class="v"><b>${fmt(kwh,1)}<small> kWh</small></b><span>tarbis</span></div>
+      <div class="v"><b>${kwh ? fmt(eur/kwh*100,1) : '–'}<small> s/kWh</small></b><span>keskmine hind</span></div>
+      ${['tana','eile'].includes(HP_PER) ? '' : `<div class="v"><b>${fmt(eur/dn,2)}<small> €</small></b><span>päevas keskmiselt</span></div>`}
+    </div>${a < HP_DATA.first && HP_PER !== 'kokku' ? `<p class="legend-s">Ajalugu alates ${new Date(HP_DATA.first).toLocaleDateString('et-EE')}.</p>` : ''}`;
 }
 // Graafiku hõljumisinfo: hiire/sõrme all olev aeg + iga joone väärtus
 const CHARTS = {};
