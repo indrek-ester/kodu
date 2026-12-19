@@ -1637,9 +1637,9 @@ function energyToday(){
     <div><b style="color:var(--green)">${eu(m.sell)}</b><span>teenisin müügist</span><em>${e?.exp!=null ? fmt(e.exp,1)+' kWh võrku · ' : ''}börsihind − tasakaalustamistasu</em></div>
     <div><b>${eu(m.net)}</b><span>elekter maksis täna kokku</span><em>ostetud + kuutasud − müük</em></div>
     <div><b style="color:#f59e0b">${eu(m.saved)}</b><span>päike hoidis kokku</span><em>${m.solUsedKwh!=null ? fmt(m.solUsedKwh,1)+' kWh oma päikest · ' : ''}ei pidanud ostma täishinnaga</em></div>
-  </div><div class="muted" style="font-size:11px;margin-top:6px">Sinu leping: Enefit „Muutuv“ (börsihind, marginaali pole) + Elektrilevi „Võrk 4“ – võrgutasu päeval 3,69 / öösel 2,10 s, taastuvenergia 0,84 + varustuskindlus 0,76 + aktsiis 0,21 + tasakaalustamine 0,37 s/kWh, kõik + KM 24 %. Müügitulu ilma KM-ita.</div>`,
+  </div><div class="muted" style="font-size:11px;margin-top:6px">Sinu leping: Enefit „Muutuv“ (börsihind, marginaali pole) + Elektrilevi „Võrk 4“ – võrgutasu päeval 3,69 / öösel 2,10 s, taastuvenergia 0,84 + varustuskindlus 0,76 + aktsiis 0,21 + tasakaalustamine 0,37 s/kWh, kõik + KM 24 %. Müügitulu on ilma KM-ita, sest eraisikuna müües käibemaksu ei saa (arvel „Ei ole käive“).</div>`,
     hind: priceHtml(m, cmp, ct, hh) }; })();
-  return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px"><span class="muted" style="font-size:12px">${ETAB==='hind' ? 'Täna ja homme' : 'Täna alates südaööst'}</span>
+  return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px"><span class="muted" style="font-size:12px">${ETAB==='hind' ? 'Täna ja homme · koos KM-iga' : ETAB==='raha' ? 'Täna alates südaööst · kõik summad koos KM-iga' : 'Täna alates südaööst'}</span>
     <div class="seg" style="margin:0">${tabs.map(([k,l]) => `<button class="${ETAB===k?'on':''}" onclick="ETAB='${k}';render()">${l}</button>`).join('')}</div></div>
     ${ETAB==='raha' ? moneyHtml.raha : ETAB==='hind' ? moneyHtml.hind : kwhHtml}`;
 }
