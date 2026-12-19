@@ -1486,12 +1486,18 @@ async function energyInline(res='last24Hours'){
   const { pv, bat, grid } = energyDevs();
   const get = (d,c) => d ? logEntries(d.id,c,res).catch(()=>[]) : Promise.resolve([]);
   const [pvP, batP, gridP, socP] = await Promise.all([get(pv,'measure_power.dc_solar'), get(bat,'measure_power'), get(grid,'measure_power'), get(bat,'measure_battery')]);
+  // Sungrow ühenduse katkemisel salvestab Homey viimast väärtust edasi (nt 17.–19.12): võrguvõimsus ei püsi päriselt tund aega täpselt sama
+  const stale = []; for (let i = 0; i < gridP.length; ) { let j = i; while (j+1 < gridP.length && gridP[j+1].v === gridP[i].v) j++;
+    if (gridP[j].t - gridP[i].t >= 3600e3) stale.push([gridP[i].t + 1, gridP[j].t]); i = j + 1; }
+  const ok = p => !stale.some(([a,b]) => p.t >= a && p.t <= b);
+  [pvP, batP, gridP, socP].forEach(arr => { const keep = arr.filter(ok); arr.length = 0; arr.push(...keep); });
   const kwS = pts => pts.map(p => ({ t:p.t, v:p.v/1000 }));
   const pw = [{label:'Päike kW',color:'#f59e0b',pts:kwS(pvP),fill:true},{label:'Võrk kW (+ost / −müük)',color:'#ef4444',pts:kwS(gridP)},{label:'Aku kW (+laeb / −annab)',color:'#22c55e',pts:kwS(batP)}].filter(x=>x.pts.length);
   const el = document.getElementById('einline'); if (!el) return;
   el.innerHTML = `<div class="seg">${RES.map(([k,l]) => `<button class="${k===res?'on':''}" onclick="energyInline('${k}')">${l}</button>`).join('')}</div>`
     + (pw.length ? chartSvg(pw,' kW') : '<p class="empty">Ajalugu koguneb – Sungrow lisati Homeysse 29.11.</p>')
-    + (socP.length ? '<h4>Aku laetus</h4>' + chartSvg([{label:'Aku %',color:'#22c55e',pts:socP,fill:true}],'%') : '');
+    + (socP.length ? '<h4>Aku laetus</h4>' + chartSvg([{label:'Aku %',color:'#22c55e',pts:socP,fill:true}],'%') : '')
+    + (stale.length ? `<p class="legend-s">Tühi koht graafikul = Homey ei saanud päikesejaamalt andmeid (${stale.map(([a,b]) => new Date(a).toLocaleString('et-EE',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'})+'–'+new Date(b).toLocaleString('et-EE',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'})).join(', ')}).</p>` : '');
   ENERGY_RES = res; E_CACHE = { res, ts: Date.now(), html: el.innerHTML };
 }
 // tänased kogused (loendurite vahe südaööst)
@@ -1847,12 +1853,14 @@ function chartSvg(series, unit){
   ticks.forEach(([t, l]) => { const x = X(t); g += `<line x1="${x}" x2="${x}" y1="${T}" y2="${H-B}" stroke="var(--line)" stroke-opacity=".6"/><text x="${x}" y="${H-6}" text-anchor="${x < L+20 ? 'start' : x > W-R-20 ? 'end' : 'middle'}">${l}</text>`; });
   const base = Y(Math.max(v0, Math.min(v1, 0)));
   const lines = series.map(s => {
-    let d=''; s.pts.forEach((p,i) => { const x=X(p.t).toFixed(1), y=Y(p.v).toFixed(1);
-      if (i===0) d=`M${x},${y}`; else if (s.step) d+=`H${x}V${y}`; else d+=`L${x},${y}`; });
+    const ds = s.pts.slice(1).map((p,i) => p.t - s.pts[i].t).sort((a,b)=>a-b), med = ds.length ? ds[ds.length>>1] : 0;
+    const segs = []; s.pts.forEach((p,i) => { if (i===0 || (med && p.t - s.pts[i-1].t > 4*med && p.gap0 !== false)) segs.push([]); segs[segs.length-1].push(p); });
+    let d=''; segs.forEach(sg => sg.forEach((p,i) => { const x=X(p.t).toFixed(1), y=Y(p.v).toFixed(1);
+      if (i===0) d+=`M${x},${y}`; else if (s.step) d+=`H${x}V${y}`; else d+=`L${x},${y}`; }));
     let area = '';
     if (s.fill && !s.step) { const id = 'cg' + (++CH_ID);
       defs += `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${s.color}" stop-opacity=".22"/><stop offset="1" stop-color="${s.color}" stop-opacity="0"/></linearGradient>`;
-      area = `<path d="${d}L${X(s.pts[s.pts.length-1].t).toFixed(1)},${base}L${X(s.pts[0].t).toFixed(1)},${base}Z" fill="url(#${id})"/>`; }
+      area = segs.map(sg => `<path d="M${sg.map(p => X(p.t).toFixed(1)+','+Y(p.v).toFixed(1)).join('L')}L${X(sg[sg.length-1].t).toFixed(1)},${base}L${X(sg[0].t).toFixed(1)},${base}Z" fill="url(#${id})"/>`).join(''); }
     return area + `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="${s.step?1.5:2}" ${s.step?'stroke-dasharray="5 4"':''} stroke-linejoin="round"/>`;
   }).join('');
   const last = series.map(s => `<span><i style="background:${s.color}"></i>${esc(s.label)}: <b>${fmt((s.raw||s.pts)[(s.raw||s.pts).length-1].v, (unit==='°'||unit===' kW')?1:0)}${unit}</b></span>`).join('');
