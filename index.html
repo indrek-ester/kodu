@@ -1605,7 +1605,7 @@ function energyToday(){
   const house = e && ![e.sol, e.imp].some(v => v==null) ? e.sol + e.imp - (e.exp||0) + (e.dis||0) - (e.chg||0) : null;
   const self = house && sol!=null ? Math.min(100, Math.max(0, (1 - (e.imp||0)/house) * 100)) : null;
   const m = e?.eur;
-  const tabs = [['kwh','Energia'], ...(m ? [['raha','Raha'],['hind','Hind täna/homme']] : [])];
+  const tabs = [['kwh','Energia'], ...(m ? [['raha','Kulu'],['hind','Hind']] : [])];
   if (!tabs.some(t => t[0]===ETAB)) ETAB = 'kwh';
   const kwhHtml = `<div class="etoday">
     <div><b style="color:#f59e0b">${k(sol)}</b><span>päikesest</span></div>
