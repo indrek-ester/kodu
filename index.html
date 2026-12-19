@@ -152,6 +152,8 @@ main{flex:1;min-width:0;padding:18px 16px calc(96px + env(safe-area-inset-bottom
 .eflow{display:grid;grid-template-columns:1fr;gap:12px}
 @media (min-width:760px){ .eflow{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)} }
 .eflow svg{width:100%;height:auto;display:block}
+.edgrid{display:grid;grid-template-columns:1fr;gap:14px}
+@media (min-width:1000px){ .edgrid{grid-template-columns:minmax(0,1.9fr) minmax(0,1fr)} }
 @media (min-width:1000px){ .eflow.one{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)} .eflow.one>:first-child{position:sticky;top:16px;align-self:start} }
 .eflow .node circle{fill:var(--surface2);stroke:var(--line2);stroke-width:1}
 .eflow .node text{fill:var(--ink);font-family:inherit}
@@ -1476,7 +1478,8 @@ function houseScene(pvW, batW, soc, gridW, load){
   </svg>`;
 }
 function energyView(){
-  return energyBlock() + `<div class="sec"><h2>Ajalugu</h2><span class="muted">päike, võrk ja aku</span></div><section class="card"><div id="einline" class="chart"><p class="skel">Laen graafikut…</p></div></section>`;
+  return energyBlock() + `<div class="sec"><h2>Kulu päevade kaupa</h2><span class="muted">koos KM-iga · viimased 30 päeva</span></div><section class="card pad-lg">${dailyHtml()}</section>`
+    + `<div class="sec"><h2>Ajalugu</h2><span class="muted">päike, võrk ja aku</span></div><section class="card"><div id="einline" class="chart"><p class="skel">Laen graafikut…</p></div></section>`;
 }
 async function energyGraph(res){ setView('energia'); }
 let E_CACHE = null, ENERGY_RES = 'last24Hours';
@@ -1716,10 +1719,10 @@ async function loadDaily(){
   if (VIEW === 'energia' || VIEW === 'ylevaade') render();
 }
 function dailyHtml(){
-  if (!EDAY || EDAY.busy) { loadDaily(); return `<h4 style="margin:16px 0 6px">📊 Kulu päevade kaupa</h4><p class="skel">Arvutan…</p>`; }
-  if (EDAY.err) return `<h4 style="margin:16px 0 6px">📊 Kulu päevade kaupa</h4><p class="err">${esc(EDAY.err)}</p>`;
+  if (!EDAY || EDAY.busy) { loadDaily(); return `<p class="skel">Arvutan…</p>`; }
+  if (EDAY.err) return `<p class="err">${esc(EDAY.err)}</p>`;
   const rows = EDAY.rows, d0 = new Date().setHours(0,0,0,0);
-  const W = Math.round(Math.max(300, Math.min(720, (window.innerWidth || 720) - 56))), H = 220, L = 30, R = 30, T = 22, B = 22;
+  const vw = window.innerWidth || 720, W = Math.round(Math.max(300, Math.min(1100, vw < 1000 ? vw - 56 : (vw - 140) * 0.64))), H = vw < 1000 ? 220 : 260, L = 30, R = 30, T = 22, B = 22;
   const n = rows.length, bw = (W - L - R) / n, max = Math.max(...rows.map(x => x.net), 1);
   const rough = max / 4, mag = Math.pow(10, Math.floor(Math.log10(rough))), step = [1,2,2.5,5,10].map(x => x*mag).find(x => x >= rough), top = Math.ceil(max / step) * step;
   const y = v => T + (1 - v / top) * (H - T - B);
@@ -1753,12 +1756,12 @@ function dailyHtml(){
   else li.push(`🔥 <b>Ahi ja saun:</b> märgin need graafikule alates 19.12 – vajuta ahju kütmisel Homeys/paneelil nuppu „🔥 Ahi – ventilatsioon“, siis paneel näeb seda ja arvutab, palju ahi kokku hoiab.`);
   const top3 = [...full].sort((p,q) => q.net - p.net).slice(0, 3).map(x => `${new Date(x.t).toLocaleDateString('et-EE',{weekday:'short', day:'numeric', month:'numeric'})} ${fmt(x.net,2)} €${x.temp != null ? ` (õues ${fmt(x.temp,1)}°)` : ''}`);
   if (top3.length) li.push(`📈 Kalleimad päevad: ${top3.join(' · ')}`);
-  return `<h4 style="margin:16px 0 6px">📊 Kulu päevade kaupa</h4>
+  return `<div class="edgrid"><div>
     <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block">${g}</svg>
     <div class="legend-s" style="display:flex;flex-wrap:wrap;gap:4px 12px;margin:4px 0"><span><i style="display:inline-block;width:10px;height:10px;background:#3b82f6;border-radius:2px"></i> maja (NIBE, pesumasinad, saun…)</span>${EDAY.hasHp ? `<span><i style="display:inline-block;width:10px;height:10px;background:#f97316;border-radius:2px"></i> garaaži soojuspump</span>` : ''}<span><i style="display:inline-block;width:10px;height:10px;background:#94a3b8;border-radius:2px"></i> kuutasud</span><span style="color:var(--sky)">- - õuetemp.</span><span>🔥 ahi · 🧖 saun · ⚠ andmeauk</span></div>
     <p class="legend-s" id="edpick">Puuduta tulpa – näed päeva lahti. Summad koos KM-iga, müük maha arvestatud.</p>
-    <div class="card" style="padding:12px 14px;margin-top:8px;background:var(--surface)"><b style="font-size:13px">Mis kulu mõjutab</b><ul style="margin:6px 0 0;padding-left:18px;font-size:12.5px;line-height:1.55">${li.map(s => `<li>${s}</li>`).join('')}</ul>
-    <div class="muted" style="font-size:11px;margin-top:6px">Pesumasinaid ja NIBE-t Homey eraldi ei mõõda – need on sinises osas koos.</div></div>`;
+    </div><div class="card" style="padding:12px 14px;background:var(--surface);align-self:start"><b style="font-size:13px">Mis kulu mõjutab</b><ul style="margin:6px 0 0;padding-left:18px;font-size:12.5px;line-height:1.55">${li.map(s => `<li>${s}</li>`).join('')}</ul>
+    <div class="muted" style="font-size:11px;margin-top:6px">Pesumasinaid ja NIBE-t Homey eraldi ei mõõda – need on sinises osas koos.</div></div></div>`;
 }
 function edPick(i){ const x = EDAY?.rows?.[i], el = document.getElementById('edpick'); if (!x || !el) return;
   const rest = x.kwh - (x.hp || 0);
@@ -1804,7 +1807,7 @@ function energyToday(){
         <div style="font-size:30px;font-weight:700;line-height:1.2">${fmt(m.net,2)} €</div>
         ${prog!=null ? `<div class="muted" style="font-size:12.5px">Kuu lõpuks tuleb arveks umbes <b style="color:var(--ink)">${fmt(prog,0)} €</b> (kui tarbimine jätkub samamoodi)</div>` : ''}
         <div class="muted" style="font-size:11.5px;margin-top:4px">= ostetud elekter ${fmt(m.buy,2)} € + kuutasud ${fmt(m.fixed,2)} € − müük ${fmt(m.sell,2)} €</div></div>`;
-      return head + dailyHtml() + `<div class="etoday money" style="margin-top:12px">
+      return head + `<div class="etoday money">
     <div><b style="color:var(--red)">${eu(m.buy)}</b><span>ostetud elekter</span><em>${e?.imp!=null ? fmt(e.imp,1)+' kWh · ' : ''}börs ${fmt(m.buyBors||0,2)} € + võrk ja tasud ${fmt(m.buyFees||0,2)} €</em></div>
     <div><b>${eu(m.fixed)}</b><span>kuutasud (${EPER==='tana' ? 'tänane' : 'perioodi'} osa)</span><em>võrk 24,96 € + Enefit 3,24 € kuus + KM</em></div>
     <div><b style="color:var(--green)">${eu(m.sell)}</b><span>teenisin müügist</span><em>${e?.exp!=null ? fmt(e.exp,1)+' kWh võrku · ' : ''}börsihind − tasakaalustamistasu</em></div>
