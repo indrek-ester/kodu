@@ -1682,6 +1682,13 @@ async function loadDaily(){
     };
     const [I, X] = await Promise.all([hist(grid,'meter_power.imported'), hist(grid,'meter_power.exported')]);
     if (I.length < 2) throw new Error('Arvesti ajalugu veel pole.');
+    // andmeauk: Homey logis auku vana näitu (tasane), siis hüpe → jaota hüpe ühtlaselt tasase perioodi peale
+    const silu = pts => { for (let i = 1; i < pts.length; i++) { const dk = pts[i].v - pts[i-1].v, hrs = (pts[i].t - pts[i-1].t) / 3.6e6;
+      if (!(dk > 18 * hrs + 1)) continue; let j = i - 1; while (j > 0 && pts[j-1].v === pts[i-1].v) j--;
+      let e = i; while (e + 1 < pts.length && pts[e+1].v - pts[e].v > 18 * (pts[e+1].t - pts[e].t) / 3.6e6 + 1) e++;   // mitu järjestikust hüpet = üks järeletulek
+      const t0 = pts[j].t, v0 = pts[j].v, span = pts[e].t - t0; if (span <= 0) continue;
+      for (let k = j + 1; k < e; k++) { pts[k] = { t: pts[k].t, v: v0 + (pts[e].v - v0) * (pts[k].t - t0) / span, _auk: true }; } pts[e]._auk = true; i = e; } return pts; };
+    silu(I); if (X) silu(X);
     const d0 = new Date().setHours(0,0,0,0), first = I[0].t, a = Math.max(new Date(first).setHours(0,0,0,0), d0 - 30*864e5);
     const r = await api(`/app/com.athom.homeyscript/script/${PRICE_SCRIPT}/run`, { method:'POST', body: JSON.stringify({ args:[JSON.stringify({ start:new Date(a - 6*3600e3).toISOString(), end:new Date().toISOString() })] }) });
     if (!r || r.success === false) throw new Error('Börsihinda ei saanud.');
@@ -1690,8 +1697,11 @@ async function loadDaily(){
     const D = {}, day = t => { const k = new Date(t).setHours(0,0,0,0); return D[k] = D[k] || { t: k, kwh: 0, eur: 0, sell: 0, exp: 0, gap: false }; };
     for (let t = a; t <= d0; t += 864e5) day(t + 3600e3);   // kõik päevad olemas (ka suveaja vahetusel)
     const walk = (pts, fn) => { for (let i = 1; i < pts.length; i++) { const p0 = pts[i-1], p1 = pts[i], dk = p1.v - p0.v;
-      if (!(dk > 0) || p1.t <= a) continue; fn(day((p0.t + p1.t) / 2), dk, p0, p1); } };
-    walk(I, (x, dk, p0, p1) => { if (dk > 18 * (p1.t - p0.t) / 3.6e6 + 1) for (let t = p0.t; t < p1.t + 864e5; t += 864e5) { const k = new Date(Math.min(t, p1.t)).setHours(0,0,0,0); if (D[k]) D[k].gap = true; } x.kwh += dk; x.eur += dk * avgF(p0.t, p1.t, taisHind); });
+      if (!(dk > 0) || p1.t <= a) continue;
+      // pikk samm (andmeauk) → jaga kWh ajaliselt päevade vahel, mitte kõik ühele päevale
+      if (p1.t - p0.t <= 3 * 3600e3) { fn(day((p0.t + p1.t) / 2), dk, p0, p1); continue; }
+      for (let t0 = p0.t; t0 < p1.t; ) { const t1 = Math.min(p1.t, new Date(t0).setHours(24,0,0,0)); if (t1 > a) fn(day((t0 + t1) / 2), dk * (t1 - t0) / (p1.t - p0.t), { t: t0 }, { t: t1 }, p0, p1); t0 = t1; } } };
+    walk(I, (x, dk, p0, p1, q0 = p0, q1 = p1) => { if (q1._auk || q1.v - q0.v > 18 * (q1.t - q0.t) / 3.6e6 + 1 || (q1.t - q0.t > 12 * 3600e3 && q1.t > Date.now() - 14 * 864e5)) for (let t = p0.t; t < p1.t + 864e5; t += 864e5) { const k = new Date(Math.min(t, p1.t)).setHours(0,0,0,0); if (D[k]) D[k].gap = true; } x.kwh += dk; x.eur += dk * avgF(p0.t, p1.t, taisHind); });
     if (X) walk(X, (x, dk, p0, p1) => { x.exp += dk; x.sell += dk * avgF(p0.t, p1.t, (t,bv) => muukHind(bv)); });
     // garaaži õhksoojuspump (MELCloud) – oma arvesti
     const hp = all().find(d => /mecloud|melcloud/i.test(d.driverId||'') && cap(d,'meter_power') != null);
