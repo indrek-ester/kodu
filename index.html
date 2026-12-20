@@ -1743,7 +1743,7 @@ function dailyHtml(){
   for (let v = tMin; v <= tMax; v += 5) g += `<text x="${W-R+4}" y="${yt(v)+4}" style="fill:var(--sky)">${v}°</text>`;
   const every = Math.ceil(n / (W < 500 ? 8 : 16));
   rows.forEach((x, i) => { const X0 = L + i*bw + bw*0.12, w = bw*0.76, hpE = Math.min(x.hpEur || 0, x.eur), rest = Math.max(0, x.eur - hpE - x.sell);
-    const op = x.t === d0 ? 0.55 : x.gap ? 0.35 : 0.9; let yy = H - B;
+    const op = x.t === d0 ? 0.55 : 0.9; let yy = H - B;
     const seg = (v, col) => { if (!(v > 0)) return; const h = Math.max(1, (H - T - B) * v / top); yy -= h; g += `<rect x="${X0}" y="${yy}" width="${w}" height="${h}" fill="${col}" opacity="${op}"/>`; };
     seg(x.fixed, '#94a3b8'); seg(hpE, '#f97316'); seg(rest, '#3b82f6');
     g += `<rect x="${L + i*bw}" y="${T}" width="${bw}" height="${H - T - B}" fill="transparent" onclick="edPick(${i})" style="cursor:pointer"/>`;
