@@ -1669,7 +1669,7 @@ async function loadPeriod(k){
 }
 // ===== 19.12 Kulu päevade kaupa + mis mõjutab (garaaž, õuetemperatuur, ahi, saun) =====
 let EDAY = null;
-const ENE_VARS = { ahi:'a11b8b15-7dcd-4485-bc74-da880ffe2827', saun:'f54f0d18-1658-40ff-831a-d3022ec225c5' };
+const ENE_VARS = { ahi:'a11b8b15-7dcd-4485-bc74-da880ffe2827', saun:'f54f0d18-1658-40ff-831a-d3022ec225c5', pesu:'44904263-e544-44da-b2ee-1a60d42bf299' };
 async function loadDaily(){
   if (EDAY && (EDAY.busy || Date.now() - EDAY.ts < 15*60e3)) return;
   EDAY = { busy: true, ts: Date.now() };
@@ -1710,6 +1710,8 @@ async function loadDaily(){
     // õuetemperatuur (Netatmo väliandur), ahi ja saun (CO2-skripti muutujad, alates 19.12)
     const out = all().find(d => /väli/i.test(d.name||'') && cap(d,'measure_temperature') != null);
     const [tmp, ahi, saun] = await Promise.all([out ? logEntries(out.id,'measure_temperature','last31Days').catch(() => []) : [], varEntries(ENE_VARS.ahi,'last31Days'), varEntries(ENE_VARS.saun,'last31Days')]);
+    const pesu = await varEntries(ENE_VARS.pesu,'last31Days').catch(() => []);
+    pesu.forEach(p => { const k = new Date(p.t).setHours(0,0,0,0); if (p.v > 0 && D[k]) D[k].pesu = (D[k].pesu || 0) + 1; });
     const tSum = {}; tmp.forEach(p => { const k = new Date(p.t).setHours(0,0,0,0); (tSum[k] = tSum[k] || []).push(p.v); });
     Object.values(D).forEach(x => { const v = tSum[x.t]; if (v) x.temp = v.reduce((s,y) => s+y, 0) / v.length; x.fixed = kuutasuPaev(x.t); x.net = x.eur + x.fixed - x.sell; });
     ahi.forEach(p => { if (p.v > 0 && D[new Date(p.t).setHours(0,0,0,0)]) D[new Date(p.t).setHours(0,0,0,0)].ahi = true; });
@@ -1747,7 +1749,7 @@ function dailyHtml(){
     const seg = (v, col) => { if (!(v > 0)) return; const h = Math.max(1, (H - T - B) * v / top); yy -= h; g += `<rect x="${X0}" y="${yy}" width="${w}" height="${h}" fill="${col}" opacity="${op}"/>`; };
     seg(x.fixed, '#94a3b8'); seg(hpE, '#f97316'); seg(rest, '#3b82f6');
     g += `<rect x="${L + i*bw}" y="${T}" width="${bw}" height="${H - T - B}" fill="transparent" onclick="edPick(${i})" style="cursor:pointer"/>`;
-    const ic = (x.ahi ? '🔥' : '') + (x.saun ? '🧖' : '') + (x.gap ? '⚠' : '');
+    const ic = (x.ahi ? '🔥' : '') + (x.saun ? '🧖' : '') + (x.pesu ? '🧺' : '') + (x.gap ? '⚠' : '');
     if (ic) g += `<text x="${L + i*bw + bw/2}" y="${yy - 3}" text-anchor="middle" style="font-size:${bw < 14 ? 8 : 10}px">${ic}</text>`;
     if (i % every === 0) g += `<text x="${L + i*bw + bw/2}" y="${H-6}" text-anchor="middle">${new Date(x.t).getDate()}</text>`; });
   const tp = rows.map((x, i) => x.temp == null ? null : [L + i*bw + bw/2, yt(x.temp)]).filter(Boolean);
@@ -1764,6 +1766,10 @@ function dailyHtml(){
   if (f && ahiD.length) { const diff = ahiD.reduce((s,x) => s + (f.a + f.b*x.temp) - x.kwh, 0) / ahiD.length;
     li.push(`🔥 <b>Ahjupäevad</b> (${ahiD.length}): kulus keskmiselt ${diff >= 0 ? `<b>${fmt(diff,1)} kWh vähem</b> (≈ ${fmt(diff * f.price,2)} € kokkuhoid)` : `${fmt(-diff,1)} kWh rohkem`} kui sama ilmaga tavapäeval.`); }
   else li.push(`🔥 <b>Ahi ja saun:</b> märgin need graafikule alates 19.12 – vajuta ahju kütmisel Homeys/paneelil nuppu „🔥 Ahi – ventilatsioon“, siis paneel näeb seda ja arvutab, palju ahi kokku hoiab.`);
+  const pesuD = full.filter(x => x.pesu && x.temp != null);
+  if (f && pesuD.length) { const diff = pesuD.reduce((s,x) => s + x.kwh - (f.a + f.b*x.temp), 0) / pesuD.length;
+    li.push(`🧺 <b>Pesupäevad</b> (${pesuD.length}, kokku ${pesuD.reduce((s,x)=>s+x.pesu,0)} pesu): ${diff >= 0 ? `kulus keskmiselt <b>${fmt(diff,1)} kWh rohkem</b> (≈ ${fmt(diff * f.price,2)} €)` : `${fmt(-diff,1)} kWh vähem`} kui sama ilmaga tavapäeval.`); }
+  else li.push(`🧺 <b>Pesumasin:</b> Home Connecti kaudu märgin pesupäevad graafikule alates 20.12 – mõne nädala pärast näeb, palju pesu maksab.`);
   const top3 = [...full].sort((p,q) => q.net - p.net).slice(0, 3).map(x => `${new Date(x.t).toLocaleDateString('et-EE',{weekday:'short', day:'numeric', month:'numeric'})} ${fmt(x.net,2)} €${x.temp != null ? ` (õues ${fmt(x.temp,1)}°)` : ''}`);
   if (top3.length) li.push(`📈 Kalleimad päevad: ${top3.join(' · ')}`);
   return `<div class="edgrid"><div>
