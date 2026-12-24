@@ -356,6 +356,36 @@ footer a{color:inherit;cursor:pointer;text-decoration:underline}
 @media (prefers-reduced-motion: reduce){ *{animation:none!important;transition:none!important} }
 .hzw[data-r="24"] .hz7,.hzw[data-r="7"] .hz24{display:none}
 .hzw[data-r="24"] .b24,.hzw[data-r="7"] .b7{background:var(--surface);color:var(--ink);box-shadow:var(--shadow)}
+/* ================= Ilm, soovitus, masinad, seinavaade ================= */
+.wxh{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;text-align:center}
+.wxh div{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 0}
+.wxh span{font-size:12px;color:var(--muted)}.wxh svg{color:var(--sky)}.wxh b{font-size:15px;font-weight:600}.wxh i{font-style:normal;font-size:11px;color:var(--blue);min-height:16px;white-space:nowrap}
+.wxd{margin-top:6px}.wxd div{display:grid;grid-template-columns:78px minmax(0,1fr) 76px 58px 76px;gap:8px;align-items:center;padding:9px 0;border-top:1px solid var(--line);font-size:13px}
+.wxd b{font-weight:600}.wxd span{color:var(--ink2)}.wxd .w{display:flex;align-items:center;gap:8px;min-width:0}.wxd .w svg{color:var(--sky)}.wxd .s{text-align:right;color:#d97706;font-weight:500}
+.adv{display:flex;flex-wrap:wrap;gap:12px 32px;padding:14px 18px}.adv>div{display:flex;align-items:center;gap:12px;flex:1 1 260px;min-width:0}
+.adv .ic,.mach .ic{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;flex:none;background:var(--accent-soft);color:var(--accent)}
+.adv p{margin:0;min-width:0}.adv b{display:block;font-size:15px;font-weight:600}.adv p span{font-size:12.5px;color:var(--muted)}
+.mach{display:flex;gap:12px;padding:12px 0;border-top:1px solid var(--line)}.ch+.mach{border-top:0;padding-top:2px}
+.mach .ic{background:var(--surface2);color:var(--muted)}.mach.on .ic{background:var(--accent-soft);color:var(--accent)}.mach.done .ic{background:var(--green-soft);color:var(--green)}
+.mach>div{min-width:0;flex:1}.mach b{display:block;font-size:14.5px;font-weight:600}.mach div>span{display:block;font-size:13px;color:var(--muted)}.mach div>span.bad{color:var(--red)}.mach .mb{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.ov>.o-tip{order:1;margin-top:14px}.ov>.o-tip:empty{display:none}.ov>.o-wx{order:2;margin-top:22px}
+body.wallmode .side,body.wallmode .bottom{display:none!important}
+body.wallmode main{padding:clamp(20px,3.5vw,48px);max-width:none}
+.wall{min-height:calc(100vh - 2*clamp(20px,3.5vw,48px));display:flex;flex-direction:column;gap:clamp(14px,2.4vh,28px)}
+.wtop{display:flex;justify-content:space-between;align-items:flex-end;gap:20px}
+.wclock{font-size:clamp(72px,15vw,190px);font-weight:600;letter-spacing:-.05em;line-height:.9;font-variant-numeric:tabular-nums}
+.wdate{font-size:clamp(17px,2.4vw,28px);color:var(--muted);margin-top:12px}
+.wout{text-align:right}.wout b{display:block;font-size:clamp(40px,7.5vw,92px);font-weight:600;letter-spacing:-.04em;line-height:1}.wout span{font-size:clamp(15px,2vw,24px);color:var(--muted)}
+.wall .wxh span{font-size:clamp(13px,1.7vw,19px)}.wall .wxh b{font-size:clamp(17px,2.3vw,28px)}.wall .wxh i{font-size:clamp(11px,1.3vw,15px)}.wall .wxh svg{width:clamp(24px,3.2vw,40px)!important;height:clamp(24px,3.2vw,40px)!important}
+.wgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.wc{background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:clamp(14px,2vw,26px);text-align:left;min-width:0}
+.wc i{display:block;font-style:normal;font-size:clamp(13px,1.6vw,18px);color:var(--muted)}.wc b{display:block;font-size:clamp(30px,4.6vw,60px);font-weight:600;letter-spacing:-.03em;line-height:1.25}.wc small{font-size:.36em;font-weight:500;color:var(--muted);letter-spacing:0}
+.wrow{display:flex;flex-wrap:wrap;gap:10px}.wrow>div{display:flex;align-items:center;gap:10px;padding:12px 18px;border-radius:16px;background:var(--surface);border:1px solid var(--line);font-size:clamp(14px,1.7vw,19px);color:var(--ink2)}.wrow>div.w{background:var(--red-soft);color:var(--red);border-color:transparent}.wrow b{font-weight:600;color:var(--ink)}
+.wend{display:flex;justify-content:space-between;gap:12px;margin-top:auto}
+@media (min-width:900px) and (max-height:900px){ .wall{gap:12px} body.wallmode main{padding:22px 36px} .wall{min-height:calc(100vh - 44px)} .wclock{font-size:clamp(72px,16vh,140px)} .wdate{font-size:20px;margin-top:8px} .wout b{font-size:clamp(40px,9vh,76px)} .wall .wxh div{padding:2px 0;gap:2px} .wc{padding:14px 20px} .wc b{font-size:clamp(28px,5.4vh,48px)} .wrow>div{padding:9px 15px;font-size:15px} }
+@media (max-width:899px){ .wgrid{grid-template-columns:repeat(2,minmax(0,1fr))} }
+@media (max-width:699px){ .wxh{grid-template-columns:repeat(6,minmax(0,1fr))}.wxh div:nth-child(n+7){display:none} .wxd div{grid-template-columns:auto 24px 1fr auto auto;gap:8px}.wxd .w{font-size:0;gap:0} .ov>.o-tip{margin-top:10px}.ov>.o-wx{margin-top:18px} }
+
 /* ================= Elektri hind ================= */
 .eflow>.lai{grid-column:1/-1;min-width:0}
 .pnow{display:flex;flex-wrap:wrap;gap:10px 28px;margin-bottom:12px}
@@ -464,7 +494,7 @@ const DEMO = new URLSearchParams(location.search).has('demo');
 // Ventilatsiooni (WOLF) loogikamuutujad – loetakse ükshaaval ID järgi, mitte kogu nimekirja (seal on ka paroole)
 const VARS = { mode:'237a89ad-f038-4916-b7ad-a72ff18a3977', sup:'e4d1ecdd-a06c-4c6e-ae15-4b1308bd1e86', ext:'53e3c371-49f3-4e3b-877b-2fe6c3c65070',
   want:'1e82e8f3-e705-41b5-902e-202b24340b5c', co2:'b6f8ccd8-4923-4ebc-8f26-fc185aaaab3d', fault:'d67cac6d-c91a-4a3b-ba4c-2efbe8db2123',
-  filter:'e774b68d-c9c0-455b-803d-bdf750435e57', away:'106b5a3a-e667-4ef3-baad-22484ceabab3' };
+  filter:'e774b68d-c9c0-455b-803d-bdf750435e57', away:'106b5a3a-e667-4ef3-baad-22484ceabab3', pesu:'44904263-e544-44da-b2ee-1a60d42bf299' };
 
 const store = {
   get(k){ try{return localStorage.getItem(k)}catch(e){return null} },
@@ -498,6 +528,15 @@ const IC = {
   sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
   moon:'<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
   auto:'<circle cx="12" cy="12" r="9"/><path d="M12 3v18" /><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>',
+  cloud:'<path d="M7 18.5a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 11a3.8 3.8 0 0 1-.5 7.5z"/>',
+  suncloud:'<path d="M8 3v1.5M3.2 5.2l1 1M2 10h1.5M12.8 5.2l-1 1"/><path d="M5.2 11.2A3.6 3.6 0 0 1 11 7.3"/><path d="M9 20a3.8 3.8 0 0 1-.4-7.6 5 5 0 0 1 9.6 1.2A3.2 3.2 0 0 1 17.8 20z"/>',
+  rain:'<path d="M7 15a4.2 4.2 0 0 1-.5-8.4A5.8 5.8 0 0 1 17.7 8a3.5 3.5 0 0 1-.4 7z"/><path d="M8.5 18l-1 3M12.5 18l-1 3M16.5 18l-1 3"/>',
+  snow:'<path d="M7 15a4.2 4.2 0 0 1-.5-8.4A5.8 5.8 0 0 1 17.7 8a3.5 3.5 0 0 1-.4 7z"/><path d="M8 19h.01M12 18h.01M16 19h.01M10 21.5h.01M14 21.5h.01" stroke-width="2.6"/>',
+  fog:'<path d="M7 13a4 4 0 0 1-.5-7.9A5.6 5.6 0 0 1 17.4 6.5 3.3 3.3 0 0 1 17 13z"/><path d="M4 17h16M7 20.5h10"/>',
+  storm:'<path d="M7 14a4.2 4.2 0 0 1-.5-8.4A5.8 5.8 0 0 1 17.7 7a3.5 3.5 0 0 1-.4 7z"/><path d="M13 12l-3 5h4l-2.5 4.5"/>',
+  washer:'<rect x="4" y="3" width="16" height="18" rx="2.5"/><circle cx="12" cy="13.5" r="4.5"/><path d="M7.5 6.5h.01M10.5 6.5h.01"/>',
+  robot:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="9" r="2.5"/><path d="M5 16.5h14"/>',
+  wall:'<rect x="2.5" y="4" width="19" height="14" rx="2"/><path d="M9 21.5h6M7 9.5h5M7 13h3M16 9v4"/>',
   dots:'<circle cx="5" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="19" cy="12" r="1.6" fill="currentColor"/>',
   door:'<path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h8M10 12h11M18 9l3 3-3 3"/>',
   power:'<path d="M12 3v8M6.3 6.3a8 8 0 1 0 11.4 0"/>',
@@ -574,7 +613,7 @@ async function loadVars(force){
     await Promise.all(Object.entries(VARS).map(async ([k,id]) => { const v = await api('/manager/logic/variable/' + id); out[k] = v.value; }));
     V = out; V_ERR = null;
   } catch(e){ V_ERR = e.status===403 ? 'Ventilatsiooni andmete jaoks lisa API võtmele õigus „Loogika / Logic: vaatamine“.' : 'Ventilatsiooni andmeid ei saanud: ' + e.message; }
-  if (['ylevaade','ohk'].includes(VIEW)) render();
+  if (['ylevaade','ohk','sein'].includes(VIEW)) render();
 }
 
 // ---------- Analoogseierid ----------
@@ -629,9 +668,9 @@ function greeting(){ const h = new Date().getHours(); return h<5 ? 'Head ööd' 
 
 // ---------- Vaated ----------
 const VIEWS = [['ylevaade','Ülevaade','home'],['toad','Toad','rooms'],['valgus','Valgus','bulb'],['kyte','Küte','thermo'],['ohk','Õhk','wind'],['heli','Heli','music'],['energia','Energia','zap'],['nupud','Nupud','grid']];
-let VIEW = 'ylevaade', flows = null;
-if (!VIEWS.some(([k]) => k===VIEW)) VIEW = 'ylevaade';
-function setView(v){ VIEW = v; if ((v==='nupud'||v==='ohk'||v==='ylevaade') && !flows) loadFlows(); if (v==='heli') { if (!stations) loadStations(); loadGroups(); } render(); window.scrollTo({top:0,behavior:'smooth'}); }
+let VIEW = new URLSearchParams(location.search).has('sein') ? 'sein' : 'ylevaade', flows = null;
+if (VIEW !== 'sein' && !VIEWS.some(([k]) => k===VIEW)) VIEW = 'ylevaade';
+function setView(v){ VIEW = v; if ((v==='nupud'||v==='ohk'||v==='ylevaade'||v==='sein') && !flows) loadFlows(); if (v==='heli') { if (!stations) loadStations(); loadGroups(); } render(); window.scrollTo({top:0,behavior:'smooth'}); }
 
 function navs(){
   $('#side').innerHTML = `<div class="brand"><span class="logo">${icon('home',18)}</span>${esc(Object.values(zones).find(z=>!z.parent)?.name || 'Kodu')}</div>
@@ -639,13 +678,14 @@ function navs(){
     <div class="grow"></div>
     <button class="nav" onclick="cycleTheme()">${icon(THEME==='dark'?'moon':THEME==='light'?'sun':'auto')}Teema: ${THEME==='auto'?'automaatne':THEME==='light'?'hele':'tume'}</button>`;
   $('#bottom').innerHTML = VIEWS.map(([k,l,ic]) => `<button class="${VIEW===k?'on':''} ${MAIN_TABS.includes(k)?'':'rest'}" onclick="setView('${k}')">${icon(ic,21)}<span>${l}</span></button>`).join('')
-    + `<button class="more ${MAIN_TABS.includes(VIEW)?'':'on'}" onclick="moreSheet()">${icon('dots',21)}<span>${MAIN_TABS.includes(VIEW)?'Veel':VIEWS.find(([k])=>k===VIEW)[1]}</span></button>`;
+    + `<button class="more ${MAIN_TABS.includes(VIEW)?'':'on'}" onclick="moreSheet()">${icon('dots',21)}<span>${MAIN_TABS.includes(VIEW)?'Veel':(VIEWS.find(([k])=>k===VIEW)||[])[1]||'Veel'}</span></button>`;
 }
 // Telefonis mahub alla 5 nuppu; ülejäänud lehed avanevad „Veel“ alt
 const MAIN_TABS = ['ylevaade','toad','kyte','energia'];
 function moreSheet(){
   $('#modal').innerHTML = `<div class="modal" onclick="if(event.target===this)closeGraph()"><div class="sheet"><h2>Veel <button class="x" onclick="closeGraph()" aria-label="Sulge">✕</button></h2>
     <div class="morelist">${VIEWS.filter(([k]) => !MAIN_TABS.includes(k)).map(([k,l,ic]) => `<button onclick="closeGraph();setView('${k}')">${icon(ic)}${l}</button>`).join('')}
+      <button class="wide" onclick="closeGraph();setView('sein')">${icon('wall')}Seinavaade</button>
       <button class="wide" onclick="closeGraph();cycleTheme()">${icon(THEME==='dark'?'moon':THEME==='light'?'sun':'auto')}Teema: ${THEME==='auto'?'automaatne':THEME==='light'?'hele':'tume'}</button></div></div></div>`;
 }
 
@@ -661,14 +701,17 @@ function render(){
   setTimeout(() => {
     if (VIEW==='energia') { energyInline(ENERGY_RES); if (PSEL != null) { const b = document.querySelector('.pchart'); if (b) { const r = b.querySelector('svg').getBoundingClientRect(); pTip({ currentTarget:b, clientX: r.left + ((PSEL - PCH.m0)/3600e3 + 0.5)/48 * r.width, isTrusted:true }); } } }
     if (VIEW==='kyte') { loadHold(); loadComfort(); heatEnergy(HE_RES); nibeStats(); }
-    if (['energia','ylevaade'].includes(VIEW)) loadEnergyToday();
-    if (['ylevaade','ohk'].includes(VIEW)) loadVars();
+    if (['energia','ylevaade','sein'].includes(VIEW)) loadEnergyToday();
+    if (['ylevaade','ohk','sein'].includes(VIEW)) loadVars();
+    if (['energia','ylevaade','sein'].includes(VIEW)) loadWeather();
   }, 0);
   navs();
   const out = outdoorDev();
   const alarm = all().find(d => d.class==='homealarm'), st = cap(alarm,'homealarm_state');
   const alarmTxt = {armed:'Valves', disarmed:'Valvest maas', partially_armed:'Osaliselt valves'}[st];
   const now = new Date();
+  document.body.classList.toggle('wallmode', VIEW==='sein');
+  if (VIEW==='sein') { $('#app').innerHTML = wallView(alarmTxt); wakeOn(); return; }
   const views = { ylevaade: overviewView, toad: roomsView, valgus: lightsView, kyte: heatView, ohk: airView, heli: soundView, energia: energyView, nupud: buttonsView };
   $('#app').innerHTML = `
     ${DEMO ? '<div class="note r" style="font-weight:600">⚠ TESTLEHT – külmutatud vanad andmed, mitte päris seis.</div>' : ''}
@@ -678,6 +721,7 @@ function render(){
       ${out ? `<span class="chip out">${icon('thermo',16)}Õues <b>${fmt(cap(out,'measure_temperature'))}°</b>${cap(out,'measure_humidity')!=null ? ` · <b>${fmt(cap(out,'measure_humidity'),0)}%</b>` : ''}</span>` : ''}
       ${doorChip()}
       ${alarmTxt ? `<span class="chip ${st==='armed'?'alarm-armed':''}">${st==='armed'?'🔒':st==='partially_armed'?'🌙':'🔓'} ${alarmTxt}</span>` : ''}
+      <button class="iconbtn" onclick="setView('sein')" title="Seinavaade" aria-label="Seinavaade">${icon('wall',18)}</button>
       <button class="iconbtn" onclick="cycleTheme()" title="Teema: ${THEME}">${icon(THEME==='dark'?'moon':THEME==='light'?'sun':'auto',18)}</button>
       <button class="btn" onclick="away()">${icon('door',17)}Kodunt ära</button>
     </header>
@@ -706,6 +750,130 @@ async function shareLink(){
   } catch(e){ if (e.name === 'AbortError') return; }
   try { await navigator.clipboard.writeText(url); toast('Link kopeeritud – kleebi see sõnumisse'); }
   catch(e){ prompt('Kopeeri see link:', url); }
+}
+
+// ================= ILM, PÄIKESEPROGNOOS, SOOVITUS, MASINAD (24.12) =================
+// Ilm: open-meteo.com (avalik, võtmeta). Ligikaudne asukoht (~10 km) on Homey muutujas, mitte siin avalikus koodis.
+const LOC_VAR = '5e47a4b0-e99c-480d-819d-28c5e0fc197d';
+let WX = null, WX_TS = 0;
+async function loadWeather(){
+  if (Date.now() - WX_TS < 30*60e3) return; WX_TS = Date.now();
+  try {
+    const loc = DEMO ? '59.4,24.7' : String((await api('/manager/logic/variable/' + LOC_VAR)).value || '');
+    const m = loc.match(/^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/); if (!m) throw new Error('asukoht puudub');
+    const q = `latitude=${m[1]}&longitude=${m[2]}&hourly=temperature_2m,precipitation,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,weather_code,sunrise,sunset,shortwave_radiation_sum&past_days=7&forecast_days=4&timezone=auto&timeformat=unixtime`;
+    const x = await fetch('https://api.open-meteo.com/v1/forecast?' + q); if (!x.ok) throw new Error('ilmateenus ' + x.status);
+    const j = await x.json(), H = j.hourly, D = j.daily;
+    const days = D.time.map((t,i) => ({ t: new Date(t*1000).setHours(0,0,0,0), hi: D.temperature_2m_max[i], lo: D.temperature_2m_min[i], mm: D.precipitation_sum[i], code: D.weather_code[i], up: D.sunrise[i]*1000, down: D.sunset[i]*1000, rad: (D.shortwave_radiation_sum[i]||0)/3.6 }));
+    // päikesetoodang: viimase nädala tegelik toodang ÷ kiirgus → arvestab ise paneelide suurust, kallet, aastaaega ja lund
+    const { pv } = energyDevs(), d0 = new Date().setHours(0,0,0,0); let k = null;
+    const pts = pv ? await logEntries(pv.id, 'meter_power', 'last14Days').catch(() => []) : [];
+    const at = t => { const b = pts.filter(p => p.t <= t); return b.length ? b[b.length-1].v : null; };
+    const past = days.filter(d => d.t < d0 && d.rad > 0), a = past.length ? at(past[0].t) : null, b = at(d0);
+    const rad = past.reduce((s,d) => s + d.rad, 0); if (a != null && b != null && rad > 0.05) k = Math.max(0, b - a) / rad;
+    days.forEach(d => { d.sun = k == null ? null : d.rad * k; });
+    WX = { hours: H.time.map((t,i) => ({ t: t*1000, c: H.temperature_2m[i], mm: H.precipitation[i], code: H.weather_code[i] })), days: days.filter(d => d.t >= d0) };
+  } catch(e){ WX_TS = Date.now() - 28*60e3; if (!WX) WX = { err: 'Ilmaprognoosi ei saanud (' + e.message + '). Proovin varsti uuesti.' }; }
+  if (['energia','ylevaade','sein'].includes(VIEW)) render();
+}
+const isDark = t => { const d = WX.days.find(x => x.t === new Date(t).setHours(0,0,0,0)); return d ? t < d.up || t > d.down : false; };
+const wxIcon = (c, t) => c >= 95 ? 'storm' : (c >= 71 && c <= 77) || c === 85 || c === 86 ? 'snow' : c >= 51 ? 'rain' : c >= 45 ? 'fog' : c === 3 ? 'cloud' : t && isDark(t) ? (c === 2 ? 'cloud' : 'moon') : c === 2 ? 'suncloud' : 'sun';
+const wxTxt = c => c >= 95 ? 'äike' : (c >= 71 && c <= 77) || c === 85 || c === 86 ? 'lumi' : c >= 80 ? 'hoovihm' : c >= 61 ? 'vihm' : c >= 51 ? 'uduvihm' : c >= 45 ? 'udu' : c === 3 ? 'pilves' : c === 2 ? 'vahelduv pilvisus' : 'selge';
+const hm = t => new Date(t).toLocaleTimeString('et-EE', { hour:'2-digit', minute:'2-digit' });
+const deg = v => v == null ? '–' : Math.round(v) + '°';
+function wxHours(n, step){
+  const s = new Date().setMinutes(0,0,0) + 3600e3, L = WX.hours.filter(h => h.t >= s);
+  return Array.from({ length:n }, (_, i) => { const g = L.slice(i*step, i*step+step); if (!g.length) return ''; const w = g.reduce((a,b) => b.code > a.code ? b : a), mm = g.reduce((x,y) => x + (y.mm||0), 0);
+    return `<div><span>${hm(g[0].t).slice(0,2)}</span>${icon(wxIcon(w.code, g[0].t), 24)}<b>${deg(g[0].c)}</b><i>${mm >= 0.1 ? fmt(mm,1) + ' mm' : ''}</i></div>`; }).join('');
+}
+function weatherCard(){
+  if (!WX) return '<section class="card"><p class="skel">Laen ilmaprognoosi…</p></section>';
+  if (WX.err) return `<section class="card"><p class="empty">${esc(WX.err)}</p></section>`;
+  const nm = i => i === 0 ? 'Täna' : i === 1 ? 'Homme' : new Date(WX.days[i].t).toLocaleDateString('et-EE', { weekday:'long' }).replace(/^./, c => c.toUpperCase());
+  return `<section class="card"><div class="ch"><div class="t"><span class="ic" style="background:color-mix(in srgb,var(--sky) 18%,transparent);color:var(--sky)">${icon('suncloud')}</span><h3>Ilm ja päike</h3></div><span class="muted" style="font-size:12px">päike ${hm(WX.days[0].up)}–${hm(WX.days[0].down)}</span></div>
+    <div class="wxh">${wxHours(8, 2)}</div>
+    <div class="wxd">${WX.days.slice(0,3).map((d,i) => `<div><b>${nm(i)}</b><span class="w">${icon(wxIcon(d.code), 20)}${wxTxt(d.code)}</span><span>${deg(d.lo)} … ${deg(d.hi)}</span><span>${fmt(d.mm,1)} mm</span><span class="s">${d.sun == null ? '' : '≈ ' + fmt(d.sun, d.sun < 10 ? 1 : 0) + ' kWh'}</span></div>`).join('')}</div>
+    <div class="legend-s">kWh = paneelide eeldatav toodang viimase nädala põhjal</div></section>`;
+}
+// Odavaimad 3 h aknad (täishind) alates praegusest tunnist
+function priceWin(){
+  const P = ETODAY?.eur?.P; if (!P || !P.length) return null;
+  const m1 = new Date().setHours(24,0,0,0), n = new Date().setMinutes(0,0,0), H = [];
+  for (let t = n; t < m1 + 864e5; t += 3600e3) { const v = P.filter(p => p[0] >= t && p[0] < t + 3600e3).map(p => p[1]); if (v.length) H.push([t, taisHind(t, v.reduce((a,b) => a+b, 0) / v.length)]); }
+  const best = a => { let o = null; for (let i = 0; i + 2 < a.length; i++) { if (a[i+2][0] - a[i][0] !== 2*3600e3) continue; const v = (a[i][1]+a[i+1][1]+a[i+2][1])/3; if (!o || v < o.v) o = { t: a[i][0], v }; } return o; };
+  return { now: H.length > 2 && H[0][0] === n ? (H[0][1]+H[1][1]+H[2][1])/3 : null, today: best(H.filter(h => h[0] < m1)), tom: best(H.filter(h => h[0] >= m1)) };
+}
+function adviceItems(){
+  const o = [], w = priceWin(), c = v => fmt(v*100,1) + ' s', sp = x => `${hm(x.t).slice(0,2)}–${hm(x.t + 3*3600e3).slice(0,2)}`;
+  if (w) { const bestV = Math.min(w.today?.v ?? 9, w.tom?.v ?? 9);
+    if (w.now != null && w.now <= bestV * 1.08) o.push(['washer', 'Pane masinad käima kohe', `järgmised 3 h on odavaimad, ${c(w.now)}/kWh`]);
+    else if (w.tom && (!w.today || w.tom.v < w.today.v * 0.92)) o.push(['washer', `Masinad homme kell ${sp(w.tom)}`, `${c(w.tom.v)}/kWh${w.now != null ? `, kohe alustades ${c(w.now)}` : ''}${w.today && w.today.v < (w.now ?? 0) * 0.92 ? ` · täna odavaim ${sp(w.today)}, ${c(w.today.v)}` : ''}`]);
+    else if (w.today) o.push(['washer', `Masinad täna kell ${sp(w.today)}`, `${c(w.today.v)}/kWh${w.now != null ? `, kohe alustades ${c(w.now)}` : ''}`]); }
+  if (WX && WX.days) { const h = new Date().getHours(), i = h < 14 ? 0 : 1, d = WX.days[i];
+    if (d && d.sun >= 5) o.push(['sun', `${i ? 'Homme' : 'Täna'} tuleb päikest`, `paneelid annavad umbes ${fmt(d.sun,0)} kWh, suurem tarbimine jäta kella 11–15 peale`]);
+    const nx = WX.hours.filter(x => x.t > Date.now() && x.t < Date.now() + 18*3600e3), lo = nx.length ? nx.reduce((a,b) => b.c < a.c ? b : a) : null;
+    const snow = nx.filter(x => (x.code >= 71 && x.code <= 77) || x.code === 85 || x.code === 86);
+    if (snow.length) o.push(['snow', `Lund on oodata alates kella ${hm(snow[0].t)}`, 'paneelid võivad lume alla jääda']);
+    else if (lo && lo.c <= 0) o.push(['thermo', `Öösel kuni ${deg(lo.c)}`, 'teed võivad olla libedad']);
+  }
+  return o;
+}
+function adviceCard(){
+  const a = adviceItems(); if (!a.length) return '';
+  return `<section class="card adv">${a.map(([ic,t,x]) => `<div><span class="ic">${icon(ic,20)}</span><p><b>${t}</b><span>${x}</span></p></div>`).join('')}</section>`;
+}
+// Masinad: pesumasin (Home Connect, ainult olek) ja robottolmuimeja
+const capTs = (d,c) => new Date(d?.capabilitiesObj?.[c]?.lastUpdated || 0).getTime();
+function washerState(){
+  const d = all().find(x => cap(x,'bshc_string.remaining_time') !== undefined); if (!d) return null;
+  const m = String(cap(d,'bshc_string.remaining_time') || '').match(/^(\d+):(\d\d)/), min = m ? +m[1]*60 + +m[2] : 0, open = !!cap(d,'alarm_contact');
+  if (min > 0) return { d, on:true, t:`Peseb, jäänud ${min >= 60 ? Math.floor(min/60) + ' h ' : ''}${min%60} min`, s:`valmis umbes kell ${hm(capTs(d,'bshc_string.remaining_time') + min*60e3)}` };
+  if (V && +V.pesu > 0) return { d, on:true, t:'Peseb', s:'jäänud aega masin ei teata' };
+  const end = capTs(d,'bshc_string.remaining_time');
+  if (!open && end > capTs(d,'alarm_contact') && Date.now() - end < 24*3600e3) return { d, done:true, t:'Pesu on valmis', s:`lõppes kell ${hm(end)}, ust pole veel avatud` };
+  return { d, t:'Ei tööta', s: open ? 'uks on lahti' : 'uks on kinni' };
+}
+function robotState(){
+  const d = all().find(x => x.class==='vacuumcleaner'); if (!d) return null;
+  const st = cap(d,'state_station'), err = cap(d,'alarm_error') ? String(cap(d,'error_message')||'viga') : '';
+  const t = cap(d,'state_device')==='cleaning' ? 'Koristab' : cap(d,'state_charge')==='returning' ? 'Sõidab laadima' : /wash/i.test(st) ? 'Peseb moppi' : /dry/i.test(st) ? 'Kuivatab moppi' : st==='emptying' ? 'Tühjendab tolmu' : cap(d,'state_charge')==='charging' ? 'Laadimisjaamas' : 'Ootel';
+  return { d, on: cap(d,'state_device')==='cleaning', t, s:`aku ${fmt(cap(d,'measure_battery'),0)}%`, err: /auth/i.test(err) ? 'Sisselogimine on aegunud. Logi Homeys Ecovacsi äpis uuesti sisse.' : err };
+}
+function machinesCard(){
+  const w = washerState(), r = robotState(); if (!w && !r) return '';
+  const fl = flows ? Object.values(flows).filter(f => f.enabled !== false && f.trigger?.id==='homey:manager:flow:programmatic_trigger' && /^\p{Extended_Pictographic}️?\s*roobert/iu.test(f.name)) : [];
+  const line = (ic, n, x, extra='') => `<div class="mach ${x.on?'on':x.done?'done':''}"><span class="ic">${icon(ic,22)}</span><div><b>${esc(n)}</b><span>${x.t} · ${x.s}</span>${x.err ? `<span class="bad">${esc(x.err)}</span>` : ''}${extra}</div></div>`;
+  return `<section class="card"><div class="ch"><div class="t"><span class="ic" style="background:color-mix(in srgb,var(--violet) 15%,transparent);color:var(--violet)">${icon('washer')}</span><h3>Masinad</h3></div></div>
+    ${w ? line('washer', 'Pesumasin', w) : ''}
+    ${r ? line('robot', r.d.name, r, `<div class="mb">${r.on ? `<button class="btn sm ghost" onclick="setCap('${r.d.id}','charge',true)">Saada laadima</button>` : fl.map(f => `<button class="btn sm ghost" id="fb-${f.id}" onclick="runFlow('${f.id}')">${esc(splitEmoji(f.name)[1].replace(/^roobert\s*[–-]\s*/i,'').replace(/^./, c => c.toUpperCase()))}</button>`).join('')}</div>`) : ''}</section>`;
+}
+// ---------- Seinavaade (iPad seinal): suur, toa teisest otsast loetav; ekraan ei kustu ----------
+let WAKE = null;
+async function wakeOn(){ try { if (VIEW==='sein' && !document.hidden && navigator.wakeLock && (!WAKE || WAKE.released)) WAKE = await navigator.wakeLock.request('screen'); } catch(e){} }
+function wallExit(){ try { WAKE && WAKE.release(); } catch(e){} WAKE = null; if (new URLSearchParams(location.search).has('sein')) history.replaceState(null, '', location.pathname + location.hash); setView('ylevaade'); }
+function wallView(alarmTxt){
+  const out = outdoorDev(), ths = all().filter(d => d.class==='thermostat' && cap(d,'measure_temperature')!=null && cap(d,'target_temperature')!=null && !/garaa/i.test(zones[d.zone]?.name||d.name));
+  const avg = ths.length ? ths.reduce((s,d) => s + cap(d,'measure_temperature'), 0) / ths.length : null, now = new Date();
+  const lit = all().filter(d => isLight(d) && isOnish(d)), n = lit.filter(isLit).length, m = ETODAY?.eur, a = adviceItems()[0], w = washerState(), pl = all().find(d => d.class==='speaker' && cap(d,'speaker_playing'));
+  const co2 = all().filter(d => cap(d,'measure_co2')!=null).sort((x,y) => cap(y,'measure_co2') - cap(x,'measure_co2'))[0], lk = all().find(x => x.class==='lock' && cap(x,'locked')!=null);
+  const bad = lk && (!cap(lk,'locked') || cap(lk,'alarm_contact')), lvl = m && m.now!=null && m.avg!=null ? (m.now < m.avg*0.85 ? 'var(--green)' : m.now > m.avg*1.15 ? 'var(--red)' : '') : '';
+  const cell = (l, b, i, col, act) => `<${act?'button':'div'} class="wc" ${act?`onclick="${act}"`:''}><i>${l}</i><b${col?` style="color:${col}"`:''}>${b}</b><i>${i||''}</i></${act?'button':'div'}>`;
+  return `<div class="wall"><div class="wtop"><div><div class="wclock">${hm(now)}</div><div class="wdate">${now.toLocaleDateString('et-EE',{weekday:'long',day:'numeric',month:'long'})}</div></div>
+      <div class="wout"><b>${fmt(cap(out,'measure_temperature'))}°</b><span>õues${WX?.days ? `, ${wxTxt((WX.hours.find(h => h.t + 3600e3 > Date.now())||{}).code ?? 0)}` : ''}</span></div></div>
+    ${WX?.days ? `<div class="wxh">${wxHours(8,2)}</div>` : ''}
+    <div class="wgrid">
+      ${cell('Toas', fmt(avg)+'°', ths.filter(d => cap(d,'salus_heating')).length + ' tuba kütab')}
+      ${co2 ? cell('Õhk, ' + esc(shortName(co2).toLowerCase()), cap(co2,'measure_co2') + '<small> ppm</small>', co2Txt(cap(co2,'measure_co2')), co2Col(cap(co2,'measure_co2'))) : ''}
+      ${cell('Elekter praegu', m?.now!=null ? fmt(m.now*100,1) + '<small> s/kWh</small>' : '–', m?.net!=null ? 'täna ' + fmt(m.net,2) + ' €' : '', lvl)}
+      ${cell('Tuled', n + '<small> põleb</small>', lit.length ? 'vajuta, et kustutada' : 'kõik kustus', n ? 'var(--amber)' : '', lit.length ? `if(confirm('Kustutan kõik tuled?'))allOff(${JSON.stringify(lit.map(d=>d.id)).replace(/"/g,"'")})` : '')}
+    </div>
+    <div class="wrow">
+      <div class="${bad?'w':''}">${!lk ? '' : cap(lk,'alarm_contact') ? '🚪 Uks lahti' : cap(lk,'locked') ? '🔒 Uks lukus' : '🔓 Uks lukust lahti'}${alarmTxt ? ' · ' + alarmTxt : ''}</div>
+      ${a ? `<div>${icon(a[0],20)}<span><b>${a[1]}</b> ${a[2]}</span></div>` : ''}
+      ${w && (w.on || w.done) ? `<div>${icon('washer',20)}<span><b>${w.t}</b> ${w.s}</span></div>` : ''}
+    </div>
+    ${pl ? `<div class="card">${nowPlaying(pl, true)}</div>` : ''}
+    <div class="wend"><button class="btn ghost" onclick="wallExit()">Tagasi paneelile</button><button class="btn" onclick="away()">${icon('door',17)}Kodunt ära</button></div></div>`;
 }
 
 // ================= ÜLEVAADE =================
@@ -761,6 +929,8 @@ function overviewView(){
       </section>
     </div>
 
+    <div class="o-tip">${adviceCard()}</div>
+    <div class="cols c2 o-wx">${weatherCard()}${machinesCard()}</div>
     <div class="d-only o-energy"><div class="sec"><h2>Energia praegu</h2><span class="muted">päike, aku, võrk ja maja</span></div>
     ${energyBlock()}</div>
 
@@ -1702,7 +1872,7 @@ async function loadEnergyToday(){
       solUsedKwh: S ? Math.max(0, (ETODAY.sol||0) - (ETODAY.exp||0)) : null, P };
   }
   if ([ETODAY.sol, ETODAY.imp, ETODAY.exp, ETODAY.chg, ETODAY.dis].every(v => v==null)) ETODAY_TS = Date.now() - 4.5*60e3;   // ebaõnnestus → proovi 30 s pärast uuesti
-  if (['energia','ylevaade'].includes(VIEW)) render();
+  if (['energia','ylevaade','sein'].includes(VIEW)) render();
 }
 let ETAB = 'kwh';
 const LAI = '<!--lai-->';   // selle järel olev osa läheb Energia kaardis pildi alla, kogu laiuses
@@ -1770,6 +1940,7 @@ function priceHtml(m, cmp, ct, hh){
       ${row('Odavaim', x => cell(x?.min, x && 'kell '+hh(x.minAt), 'var(--green)'))}
       ${row('Kalleim', x => cell(x?.max, x && 'kell '+hh(x.maxAt), 'var(--red)'))}
       ${row('Odavaim 3 h', (x, c) => cell(c?.[1], c && span(c)))}
+      ${WX?.days?.[0]?.sun != null ? `<tr><th>Päike ≈</th>${[0,1].map(i => `<td><b>${fmt(WX.days[i].sun, 1)}</b><span>kWh</span></td>`).join('')}</tr>` : ''}
     </tbody></table>${LAI}${chart}`;
 }
 // 19.12 Kulu vahelehe periood: täna / eile / see nädal / eelmine nädal / see kuu / eelmine kuu
@@ -2248,13 +2419,13 @@ function saveKey(){ const v = $('#k').value.trim(); if(!v) return; KEY=v; store.
 function logout(){ store.del('homey_key'); KEY=null; setup(); }
 
 function start(){
-  load(); if (['nupud','ohk','ylevaade'].includes(VIEW)) loadFlows(); if (VIEW==='heli') { loadStations(); loadGroups(); }
+  load(); if (['nupud','ohk','ylevaade','sein'].includes(VIEW)) loadFlows(); if (VIEW==='heli') { loadStations(); loadGroups(); }
   clearInterval(timer);
   if(!DEMO) timer = setInterval(() => { const ae = document.activeElement; if(!busy.size && !document.hidden && !(ae && /SELECT|INPUT/.test(ae.tagName)) && !$('#modal').innerHTML) load(); }, 8000);
 }
 // Avaneb alati Ülevaade; ka siis, kui paneel on olnud taustal üle 10 minuti
 let HIDDEN_AT = 0;
-document.addEventListener('visibilitychange', () => { if (document.hidden) HIDDEN_AT = Date.now(); else if (HIDDEN_AT && Date.now() - HIDDEN_AT > 600e3 && (KEY||DEMO) && Object.keys(devices).length && VIEW !== 'ylevaade') { closeGraph(); setView('ylevaade'); }
+document.addEventListener('visibilitychange', () => { if (!document.hidden) wakeOn(); if (document.hidden) HIDDEN_AT = Date.now(); else if (HIDDEN_AT && Date.now() - HIDDEN_AT > 600e3 && (KEY||DEMO) && Object.keys(devices).length && VIEW !== 'ylevaade' && VIEW !== 'sein') { closeGraph(); setView('ylevaade'); }
   if(!document.hidden && (KEY||DEMO)) load(); });
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => { if (THEME==='auto' && Object.keys(devices).length) render(); });
 (KEY || DEMO) ? start() : setup();
