@@ -17,6 +17,7 @@
 <style>
 /* ================= Teema ================= */
 :root{
+  --text:var(--ink); --border:var(--line);
   --bg:#f4f5f8; --bg2:#eef0f5; --surface:#ffffff; --surface2:#f5f6f9; --surface3:#eceef3;
   --ink:#0f172a; --ink2:#334155; --muted:#64748b; --faint:#94a3b8; --line:rgba(15,23,42,.08); --line2:rgba(15,23,42,.14);
   --accent:#4f46e5; --accent-ink:#fff; --accent-soft:rgba(79,70,229,.10);
@@ -355,6 +356,82 @@ footer a{color:inherit;cursor:pointer;text-decoration:underline}
 @media (prefers-reduced-motion: reduce){ *{animation:none!important;transition:none!important} }
 .hzw[data-r="24"] .hz7,.hzw[data-r="7"] .hz24{display:none}
 .hzw[data-r="24"] .b24,.hzw[data-r="7"] .b7{background:var(--surface);color:var(--ink);box-shadow:var(--shadow)}
+/* ================= Seadme järgi: telefon <700 · iPad püsti 700–899 · iPad külili / arvuti ≥900 ================= */
+.m-only{display:none!important}
+.kv,.vals,.etoday{display:flex;flex-wrap:wrap}
+.kv>div{flex:1 1 96px}.vals>.v{flex:1 1 130px}.etoday>div{flex:1 1 110px}.etoday.money>div{flex-basis:150px}
+.vals>.v:first-child:nth-last-child(4),.vals>.v:first-child:nth-last-child(4)~.v{flex-basis:calc(50% - 10px)}
+.tiles.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.tiles.two>.tile:last-child:nth-child(odd){grid-column:1/-1}
+.tile.dark{background:var(--surface2);border:1px dashed var(--amber)}
+.tile.dark .bulb{background:var(--surface3);color:var(--amber);box-shadow:none}
+.tile.dead{border-style:dashed}.tile.dead .st{color:var(--red)}
+.ehd{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
+.ehd .seg{margin:0;flex-wrap:nowrap}
+.card>.ch{flex-wrap:wrap}
+details.fold{background:var(--surface);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);margin-top:14px;min-width:0}
+details.fold>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:14px 18px;min-height:52px}
+details.fold>summary::-webkit-details-marker{display:none}
+details.fold>summary b{font-size:15px;font-weight:600}
+details.fold>summary span{color:var(--muted);font-size:12.5px;margin-left:auto;text-align:right}
+details.fold>summary::after{content:"";width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);margin:-4px 2px 0 4px;flex:none;transition:transform .2s}
+details.fold[open]>summary::after{transform:rotate(-135deg);margin-top:4px}
+details.fold>.fb{padding:0 18px 18px}
+details.fold .fb>.card{border:0;box-shadow:none;padding:0;background:none;border-radius:0}
+.pumpline{display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center;padding:14px 18px;margin-bottom:14px}
+.pumpline div{font-size:12.5px;color:var(--muted)}.pumpline b{color:var(--ink);font-size:16px;font-weight:600;margin-right:3px}
+.kextra{align-self:stretch;display:flex;flex-direction:column;gap:8px}
+.bottom .more{display:none}
+.ov{display:flex;flex-direction:column}.ov>*{min-width:0}
+.ov>.o-quick{order:1}.ov>.o-energy{order:2}.ov>.o-lights{order:3}.ov>.o-play{order:4}
+.ov .sec{margin:22px 2px 12px}
+.weather .kv{flex-wrap:nowrap}.weather .kv>div{flex:1 1 0;min-width:0}.kv b{white-space:nowrap}
+.o-quick .acts{grid-template-columns:repeat(auto-fit,minmax(125px,1fr))}
+.o-quick .act{flex-direction:row;align-items:center;justify-content:flex-start;min-height:56px;padding:8px 14px}
+@media (min-width:700px) and (max-width:1099px){
+  .cols.c3{grid-template-columns:repeat(3,minmax(0,1fr))} .cols.c3>:first-child{grid-column:auto}
+  .cols.c3 .card.pad-lg{padding:18px} .cols.c3 .big{font-size:36px} .cols.c3 .big small{font-size:15px} .cols.c3 .kv>div{flex-basis:80px}
+}
+@media (max-width:899px){ .top .chip.out{display:none} }
+@media (min-width:900px){ .hello .sub .so{display:none} }
+@media (max-width:699px){
+  .m-only{display:block!important} .d-only{display:none!important}
+  main{padding-top:14px}
+  .top{flex-wrap:nowrap;margin-bottom:14px} .top .chip,.top .iconbtn{display:none}
+  .hello .dl{display:none} .hello .ds{display:inline!important} .hello .sub{white-space:nowrap}
+  .hello h1{font-size:22px;white-space:nowrap}
+  .top .btn{padding:0 14px;font-size:13px;flex:none}
+  .bottom .rest{display:none}.bottom .more{display:flex} .bottom button{font-size:11px;min-height:50px}
+  .mstat{display:flex!important;justify-content:space-between;gap:10px;padding:10px 14px;border-radius:14px;background:var(--surface);border:1px solid var(--line);font-size:13px;margin-bottom:10px}
+  .mstat.w{background:var(--red-soft);border-color:transparent;color:var(--red)}
+  .mgrid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .mgrid button{border:1px solid var(--line);background:var(--surface);border-radius:18px;padding:12px 14px;text-align:left;box-shadow:var(--shadow);min-width:0}
+  .mgrid button.wide{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 14px}
+  .mgrid i{font-style:normal;display:block;font-size:12px;color:var(--muted)}
+  .mgrid b{display:block;font-size:25px;font-weight:600;letter-spacing:-.02em;line-height:1.3}
+  .mgrid b small{font-size:13px;font-weight:500;color:var(--muted);letter-spacing:0;margin-left:3px}
+  .ov>.o-play{order:2} .ov>.o-al{order:3} .ov>.o-lights{order:4;margin-top:14px}
+  .ov .sec{margin:18px 2px 10px}
+  .o-quick .acts{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px} .o-quick .act:last-child:nth-child(odd){grid-column:1/-1}
+  .o-quick .act{flex-direction:row;align-items:center;justify-content:flex-start;min-height:50px;padding:8px 12px;border-radius:14px}
+  .tiles{grid-template-columns:repeat(2,minmax(0,1fr))} .tiles>.tile:last-child:nth-child(odd){grid-column:1/-1}
+  .tile{min-height:0;gap:8px}
+  .card,.card.pad-lg{padding:16px;border-radius:20px}
+  .grid.sm{grid-template-columns:1fr;gap:10px}
+  .kcard{align-items:stretch;padding:12px 14px} .kcard>.ch,.kcard>.dial,.kcard>.stepper,.kcard>.hstate{display:none}
+  .krow{display:flex!important;align-items:center;gap:10px}
+  .krow .nm{flex:1;min-width:0;border:0;background:none;text-align:left;padding:4px 0} .krow .nm b{display:block;font-size:14px;font-weight:600;line-height:1.25} .krow .nm span{font-size:12px;color:var(--muted)}
+  .krow em{display:inline-block;width:6px;height:6px;border-right:1.5px solid var(--muted);border-bottom:1.5px solid var(--muted);transform:translateY(-2px) rotate(45deg);margin-left:7px} .krow em.up{transform:translateY(1px) rotate(-135deg)}
+  .krow{gap:6px!important}
+  .krow .now{border:0;background:none;padding:6px 2px;font-size:20px;font-weight:600;letter-spacing:-.02em}
+  .krow .st{display:flex;align-items:center;gap:4px} .krow .st button{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--surface2);font-size:20px;display:grid;place-items:center} .krow .st b{min-width:46px;text-align:center;font-size:14px;font-weight:600}
+  .kcard:not(.open) .kextra{display:none}
+  .pumpline{gap:8px 16px}
+}
+.morelist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.morelist button{display:flex;align-items:center;gap:12px;min-height:56px;padding:0 16px;border-radius:16px;border:1px solid var(--line);background:var(--surface2);font-weight:500}
+.morelist button.wide{grid-column:1/-1}
+.sheet{padding-bottom:calc(20px + env(safe-area-inset-bottom))}
 </style>
 </head>
 <body>
@@ -409,6 +486,7 @@ const IC = {
   sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
   moon:'<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
   auto:'<circle cx="12" cy="12" r="9"/><path d="M12 3v18" /><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>',
+  dots:'<circle cx="5" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="19" cy="12" r="1.6" fill="currentColor"/>',
   door:'<path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h8M10 12h11M18 9l3 3-3 3"/>',
   power:'<path d="M12 3v8M6.3 6.3a8 8 0 1 0 11.4 0"/>',
   play:'<path d="M7 4.5v15l12-7.5z" fill="currentColor" stroke="none"/>',
@@ -520,6 +598,14 @@ const co2Txt = v => v==null ? '' : v < 800 ? 'hea' : v < 1000 ? 'normaalne' : v 
 
 // ---------- Abifunktsioonid ----------
 const isLight = d => (d.class==='light' || d.class==='socket') && cap(d,'onoff')!=null && !NOT_LIGHT.test(d.name);
+// Lambi tegelik olek: off · on · dark (sees, aga voolu ei võta = ei põle) · dead (seade ei vasta)
+function lampState(d){
+  if (d.available === false) return 'dead';
+  if (!cap(d,'onoff')) return 'off';
+  const p = cap(d,'measure_power'), dim = cap(d,'dim'), t = new Date(d.capabilitiesObj.onoff.lastUpdated || 0).getTime();
+  return p != null && p < 2 && (dim == null || dim >= 0.5) && Date.now() - t > 120e3 ? 'dark' : 'on';
+}
+const isLit = d => lampState(d) === 'on', isOnish = d => ['on','dark'].includes(lampState(d));
 const roomsSorted = () => Object.values(zones).filter(z => z.parent)
   .sort((a,b) => (LAST.test(a.name)-LAST.test(b.name)) || ((ICON_ORDER.indexOf(a.icon)+1||50) - (ICON_ORDER.indexOf(b.icon)+1||50)) || a.name.localeCompare(b.name,'et'));
 const devsIn = z => all().filter(d => d.zone === z.id);
@@ -531,16 +617,24 @@ function greeting(){ const h = new Date().getHours(); return h<5 ? 'Head ööd' 
 
 // ---------- Vaated ----------
 const VIEWS = [['ylevaade','Ülevaade','home'],['toad','Toad','rooms'],['valgus','Valgus','bulb'],['kyte','Küte','thermo'],['ohk','Õhk','wind'],['heli','Heli','music'],['energia','Energia','zap'],['nupud','Nupud','grid']];
-let VIEW = store.get('vaade') || 'ylevaade', flows = null;
+let VIEW = 'ylevaade', flows = null;
 if (!VIEWS.some(([k]) => k===VIEW)) VIEW = 'ylevaade';
-function setView(v){ VIEW = v; store.set('vaade', v); if ((v==='nupud'||v==='ohk'||v==='ylevaade') && !flows) loadFlows(); if (v==='heli') { if (!stations) loadStations(); loadGroups(); } render(); window.scrollTo({top:0,behavior:'smooth'}); }
+function setView(v){ VIEW = v; if ((v==='nupud'||v==='ohk'||v==='ylevaade') && !flows) loadFlows(); if (v==='heli') { if (!stations) loadStations(); loadGroups(); } render(); window.scrollTo({top:0,behavior:'smooth'}); }
 
 function navs(){
   $('#side').innerHTML = `<div class="brand"><span class="logo">${icon('home',18)}</span>${esc(Object.values(zones).find(z=>!z.parent)?.name || 'Kodu')}</div>
-    ${VIEWS.map(([k,l,ic]) => `<button class="nav ${VIEW===k&&!(k==='valgus'&&LROOM)?'on':''}" onclick="${k==='valgus'?'LROOM=\'\';':''}setView('${k}')">${icon(ic)}${l}</button>` + (k==='valgus' && VIEW==='valgus' ? `<div class="subnav">${lightRooms().map(([z,ls]) => { const n = ls.filter(d=>cap(d,'onoff')).length; return `<button class="${LROOM===z.id?'on':''}" onclick="setLRoom('${z.id}')">${esc(z.name)}${n?`<i>${n}</i>`:''}</button>`; }).join('')}</div>` : '')).join('')}
+    ${VIEWS.map(([k,l,ic]) => `<button class="nav ${VIEW===k&&!(k==='valgus'&&LROOM)?'on':''}" onclick="${k==='valgus'?'LROOM=\'\';':''}setView('${k}')">${icon(ic)}${l}</button>` + (k==='valgus' && VIEW==='valgus' ? `<div class="subnav">${lightRooms().map(([z,ls]) => { const n = ls.filter(isLit).length; return `<button class="${LROOM===z.id?'on':''}" onclick="setLRoom('${z.id}')">${esc(z.name)}${n?`<i>${n}</i>`:''}</button>`; }).join('')}</div>` : '')).join('')}
     <div class="grow"></div>
     <button class="nav" onclick="cycleTheme()">${icon(THEME==='dark'?'moon':THEME==='light'?'sun':'auto')}Teema: ${THEME==='auto'?'automaatne':THEME==='light'?'hele':'tume'}</button>`;
-  $('#bottom').innerHTML = VIEWS.map(([k,l,ic]) => `<button class="${VIEW===k?'on':''}" onclick="setView('${k}')">${icon(ic,21)}<span>${l}</span></button>`).join('');
+  $('#bottom').innerHTML = VIEWS.map(([k,l,ic]) => `<button class="${VIEW===k?'on':''} ${MAIN_TABS.includes(k)?'':'rest'}" onclick="setView('${k}')">${icon(ic,21)}<span>${l}</span></button>`).join('')
+    + `<button class="more ${MAIN_TABS.includes(VIEW)?'':'on'}" onclick="moreSheet()">${icon('dots',21)}<span>${MAIN_TABS.includes(VIEW)?'Veel':VIEWS.find(([k])=>k===VIEW)[1]}</span></button>`;
+}
+// Telefonis mahub alla 5 nuppu; ülejäänud lehed avanevad „Veel“ alt
+const MAIN_TABS = ['ylevaade','toad','kyte','energia'];
+function moreSheet(){
+  $('#modal').innerHTML = `<div class="modal" onclick="if(event.target===this)closeGraph()"><div class="sheet"><h2>Veel <button class="x" onclick="closeGraph()" aria-label="Sulge">✕</button></h2>
+    <div class="morelist">${VIEWS.filter(([k]) => !MAIN_TABS.includes(k)).map(([k,l,ic]) => `<button onclick="closeGraph();setView('${k}')">${icon(ic)}${l}</button>`).join('')}
+      <button class="wide" onclick="closeGraph();cycleTheme()">${icon(THEME==='dark'?'moon':THEME==='light'?'sun':'auto')}Teema: ${THEME==='auto'?'automaatne':THEME==='light'?'hele':'tume'}</button></div></div></div>`;
 }
 
 const OPEN_DET = {};   // lahtised <details> jäävad lahti ka 8 s värskenduse järel
@@ -568,18 +662,24 @@ function render(){
     ${DEMO ? '<div class="note r" style="font-weight:600">⚠ TESTLEHT – külmutatud vanad andmed, mitte päris seis.</div>' : ''}
     <header class="top">
       <div class="hello"><h1>${VIEW==='ylevaade' ? greeting() : VIEWS.find(([k])=>k===VIEW)[1]}</h1>
-        <div class="sub">${now.toLocaleDateString('et-EE',{weekday:'long', day:'numeric', month:'long'})}</div></div>
-      ${out ? `<span class="chip">${icon('thermo',16)}Õues <b>${fmt(cap(out,'measure_temperature'))}°</b>${cap(out,'measure_humidity')!=null ? ` · <b>${fmt(cap(out,'measure_humidity'),0)}%</b>` : ''}</span>` : ''}
+        <div class="sub"><span class="dl">${now.toLocaleDateString('et-EE',{weekday:'long', day:'numeric', month:'long'})}</span><span class="m-only ds">${now.toLocaleDateString('et-EE',{weekday:'short', day:'numeric', month:'numeric'})}</span>${out ? `<span class="so"> · õues ${fmt(cap(out,'measure_temperature'))}°</span>` : ''}</div></div>
+      ${out ? `<span class="chip out">${icon('thermo',16)}Õues <b>${fmt(cap(out,'measure_temperature'))}°</b>${cap(out,'measure_humidity')!=null ? ` · <b>${fmt(cap(out,'measure_humidity'),0)}%</b>` : ''}</span>` : ''}
       ${doorChip()}
       ${alarmTxt ? `<span class="chip ${st==='armed'?'alarm-armed':''}">${st==='armed'?'🔒':st==='partially_armed'?'🌙':'🔓'} ${alarmTxt}</span>` : ''}
       <button class="iconbtn" onclick="cycleTheme()" title="Teema: ${THEME}">${icon(THEME==='dark'?'moon':THEME==='light'?'sun':'auto',18)}</button>
       <button class="btn" onclick="away()">${icon('door',17)}Kodunt ära</button>
     </header>
+    ${VIEW==='ylevaade' ? mobStatus(alarmTxt) : ''}
     ${views[VIEW]()}
     <footer><span class="live-dot"></span><span>${DEMO ? 'DEMO – nupud ei juhi seadmeid' : 'Uuendatud ' + (lastOk ? lastOk.toLocaleTimeString('et-EE') : '–')}</span>
       ${DEMO ? '' : '<a onclick="shareLink()">Lisa teine seade (pereliige)</a><a onclick="logout()">Vaheta võtit</a>'}</footer>`;
 }
 // Yale peauks: AINULT olek (Indrek 11.12: lukku ja signalisatsiooni juhitakse AJAX-i/Yale äpi kaudu, paneelist MITTE). Öine automaatlukustus: Homey flow 22:00.
+function mobStatus(alarmTxt){
+  const d = all().find(x => x.class === 'lock' && cap(x,'locked') != null); if (!d && !alarmTxt) return '';
+  const lk = cap(d,'locked'), open = cap(d,'alarm_contact');
+  return `<div class="m-only mstat ${d && (!lk || open) ? 'w' : ''}"><span>${!d ? '' : open ? '🚪 Uks lahti' : lk ? '🔒 Uks lukus' : '🔓 Uks lukust lahti'}</span><span>${alarmTxt || ''}</span></div>`;
+}
 function doorChip(){
   const d = all().find(x => x.class === 'lock' && cap(x,'locked') != null); if (!d) return '';
   const lk = cap(d,'locked'), open = cap(d,'alarm_contact');
@@ -605,11 +705,22 @@ function overviewView(){
   const heatingN = ths.filter(d => cap(d,'salus_heating')).length;
   const co2s = all().filter(d => cap(d,'measure_co2')!=null).map(d => ({ d, v: cap(d,'measure_co2') })).sort((a,b) => b.v-a.v);
   const hums = all().filter(d => d.class==='sensor' && cap(d,'measure_humidity')!=null && !/väli/i.test(d.name)).map(d => cap(d,'measure_humidity'));
-  const lightsOn = all().filter(d => isLight(d) && cap(d,'onoff'));
+  const lightsOn = all().filter(d => isLight(d) && isOnish(d)), lit = lightsOn.filter(isLit), litW = lit.reduce((s,d) => s + (cap(d,'measure_power')||0), 0);
+  const al = alertItems(), { pv, bat, grid } = energyDevs();
+  const pvW = cap(pv,'measure_power.dc_solar') ?? cap(pv,'measure_power') ?? 0, gridW = cap(grid,'measure_power'), batW = cap(bat,'measure_power') || 0;
+  const load = gridW==null ? null : Math.max(0, pvW + gridW - batW), src = gridW > 100 ? 'võrgust' : gridW < -100 ? 'müün võrku' : batW < -100 ? 'akust' : 'oma energia';
   const playing = all().filter(d => d.class==='speaker' && cap(d,'speaker_playing'));
   const quick = flows ? Object.values(flows).filter(f => f.enabled!==false && f.trigger?.id==='homey:manager:flow:programmatic_trigger' && /ahi – ventilatsioon 1|tavarežiimile|^🎬 film$|saun – rahulik|saun välja/i.test(f.name)).slice(0,6) : [];
 
-  return `<div class="cols c3">
+  return `<div class="ov">
+    <div class="m-only mgrid">
+      <button onclick="setView('kyte')"><i>Toas</i><b>${fmt(avg)}°</b><i>${heatingN ? heatingN + (heatingN===1?' tuba kütab':' tuba kütab') : 'küte ootel'}</i></button>
+      <button onclick="setView('ohk')"><i>Õhk${co2s.length ? ', ' + esc(shortName(co2s[0].d).toLowerCase()) : ''}</i><b style="color:${co2Col(co2s[0]?.v)}">${co2s[0]?.v ?? '–'}<small>ppm</small></b><i>${co2Txt(co2s[0]?.v)}${V && V.sup!=null ? ` · ${fmt(V.sup,0)} m³/h` : ''}</i></button>
+      <button onclick="setView('energia')"><i>Maja võtab</i><b>${load==null ? '–' : fmt(load/1000,1)}<small>kW</small></b><i>${load==null ? '' : src}${cap(bat,'measure_battery')!=null ? ` · aku ${fmt(cap(bat,'measure_battery'),0)}%` : ''}</i></button>
+      <button onclick="setView('valgus')"><i>Tuled</i><b${lit.length ? ' style="color:var(--amber)"' : ''}>${lit.length}<small>põleb</small></b><i>${lit.length ? Math.round(litW) + ' W' : 'kõik kustus'}</i></button>
+      ${out ? `<button class="wide" onclick="graph('${out.zone}')"><span>Õues <strong>${fmt(cap(out,'measure_temperature'))}°</strong> · ${fmt(cap(out,'measure_humidity'),0)}%</span><i>${rain ? `vihm ${fmt(cap(rain,'measure_rain.24h') ?? 0,1)} mm` : ''}${base ? ` · ${fmt(cap(base,'measure_pressure'),0)} hPa` : ''}</i></button>` : ''}
+    </div>
+    <div class="cols c3 d-only">
       <section class="card weather pad-lg">
         <div class="ch"><div class="t"><span class="ic" style="background:color-mix(in srgb,var(--sky) 18%,transparent);color:var(--sky)">${icon('sun')}</span><h3>Ilm õues</h3></div>
           ${out ? `<span class="pill" onclick="graph('${out.zone}')" style="cursor:pointer">graafik</span>` : ''}</div>
@@ -622,7 +733,7 @@ function overviewView(){
       </section>
       <section class="card pad-lg" onclick="setView('kyte')" style="cursor:pointer">
         <div class="ch"><div class="t"><span class="ic" style="background:color-mix(in srgb,var(--orange) 15%,transparent);color:var(--orange)">${icon('thermo')}</span><h3>Siseklima</h3></div>
-          ${heatingN ? `<span class="pill a">🔥 ${heatingN} tuba kütab</span>` : '<span class="pill">küte ootel</span>'}</div>
+          ${heatingN ? `<span class="pill a">🔥 ${heatingN} tuba</span>` : '<span class="pill">küte ootel</span>'}</div>
         <div class="big">${fmt(avg)}<small>° keskmine</small></div>
         <div class="kv">
           <div><b>${temps.length ? fmt(Math.min(...temps)) + '–' + fmt(Math.max(...temps)) + '°' : '–'}</b><span>tubade vahemik</span></div>
@@ -638,33 +749,36 @@ function overviewView(){
       </section>
     </div>
 
-    <div class="sec"><h2>Energia praegu</h2><span class="muted">päike, aku, võrk ja maja</span></div>
-    ${energyBlock()}
+    <div class="d-only o-energy"><div class="sec"><h2>Energia praegu</h2><span class="muted">päike, aku, võrk ja maja</span></div>
+    ${energyBlock()}</div>
 
-    <div class="cols c2" style="margin-top:14px">
+    <details class="fold m-only o-al" ${OPEN_DET.al?'open':''} ontoggle="OPEN_DET.al=this.open"><summary><b>${al.length ? al.length + (al.length===1 ? ' märkus' : ' märkust') : 'Kõik on korras'}</b><span>${al.some(x => x[0]==='r') ? 'vaata üle' : ''}</span></summary><div class="fb">${alertsHtml(al)}</div></details>
+    <div class="cols c2 o-lights" style="margin-top:14px">
       <section class="card">
-        <div class="ch"><div class="t"><span class="ic" style="background:var(--amber-soft);color:var(--amber)">${icon('bulb')}</span><h3>Põlevad tuled · ${lightsOn.length}</h3></div>
+        <div class="ch"><div class="t"><span class="ic" style="background:var(--amber-soft);color:var(--amber)">${icon('bulb')}</span><h3>Põlevad tuled · ${lit.length}</h3></div>
           ${lightsOn.length ? `<button class="btn sm ghost" onclick="allOff(${JSON.stringify(lightsOn.map(d=>d.id)).replace(/"/g,"'")})">Kustuta kõik</button>` : ''}</div>
         ${lightsOn.length ? `<div class="tiles">${lightsOn.map(d => lightTile(d, true)).join('')}</div>` : '<div class="empty">Kõik tuled on kustus.</div>'}
       </section>
-      <section class="card">
+      <section class="card d-only">
         <div class="ch"><div class="t"><span class="ic" style="background:var(--red-soft);color:var(--red)">${icon('alert')}</span><h3>Tähelepanu</h3></div></div>
-        ${alertsList()}
+        ${alertsHtml(al)}
       </section>
     </div>
 
-    ${playing.length ? `<div class="sec"><h2>Mängib</h2><button class="btn sm ghost" onclick="${playing.map(d=>`setCap('${d.id}','speaker_playing',false)`).join(';')}">Peata kõik</button></div>
-      <div class="grid">${playing.map(d => `<section class="card">${nowPlaying(d, true)}</section>`).join('')}</div>` : ''}
+    ${playing.length ? `<div class="o-play"><div class="sec"><h2>Mängib</h2><button class="btn sm ghost" onclick="${playing.map(d=>`setCap('${d.id}','speaker_playing',false)`).join(';')}">Peata kõik</button></div>
+      <div class="grid">${playing.map(d => `<section class="card">${nowPlaying(d, true)}</section>`).join('')}</div></div>` : ''}
 
-    ${quick.length ? `<div class="sec"><h2>Kiirtoimingud</h2><button class="btn sm ghost" onclick="setView('nupud')">Kõik nupud</button></div>
-      <div class="acts">${quick.map(actBtn).join('')}</div>` : ''}`;
+    ${quick.length ? `<div class="o-quick"><div class="sec"><h2>Kiirtoimingud</h2><button class="btn sm ghost" onclick="setView('nupud')">Kõik nupud</button></div>
+      <div class="acts">${quick.map(actBtn).join('')}</div></div>` : ''}</div>`;
 }
 const shortName = d => (zones[d.zone]?.name || d.name.replace(/^.*—\s*/,''));
 
-function alertsList(){
+function alertsList(){ return alertsHtml(alertItems()); }
+function alertItems(){
   const a = [];
   all().forEach(d => {
-    if (d.available === false) a.push(['r', `${d.name} – ühendus puudub`, d.unavailableMessage || '']);
+    if (d.available === false) a.push(['r', `${d.name} – ühendus puudub`, /not responding/i.test(d.unavailableMessage||'') ? 'Seade ei vasta. Kontrolli, kas sellel on vool sees.' : d.unavailableMessage || '']);
+    if (isLight(d) && lampState(d)==='dark') a.push(['a', `${d.name} – sees, aga ei põle`, `võtab ainult ${fmt(cap(d,'measure_power'),0)} W`]);
     if (d.class!=='battery' && (cap(d,'alarm_battery')===true || (cap(d,'measure_battery')!=null && cap(d,'measure_battery') <= 20 && d.class!=='vacuumcleaner')))
       a.push(['a', `${d.name} – patarei ${cap(d,'measure_battery')!=null ? fmt(cap(d,'measure_battery'),0)+'%' : 'tühjeneb'}`, d.class==='homealarm' ? 'mõne valveanduri patarei' : '']);
     if (d.class==='vacuumcleaner' && cap(d,'alarm_error')) a.push(['a', `${d.name} – viga`, cap(d,'error_message') || '']);
@@ -673,6 +787,9 @@ function alertsList(){
   });
   if (V && V.fault && !/korras/i.test(V.fault)) a.push(['r', 'Ventilatsiooni rike', V.fault]);
   if (V && V.filter === true) a.push(['a', 'Ventilatsiooni filter on määrdunud', 'vaheta filter']);
+  return a;
+}
+function alertsHtml(a){
   if (!a.length) return `<div class="al"><span class="dot" style="background:var(--green)"></span><div>Kõik on korras.<div class="sm">Ühtegi hoiatust pole.</div></div></div>`;
   return `<div class="alerts">${a.map(([k,t,s]) => `<div class="al"><span class="dot" style="background:${k==='r'?'var(--red)':'var(--amber)'}"></span><div>${esc(t)}${s?`<div class="sm">${esc(s)}</div>`:''}</div></div>`).join('')}</div>`;
 }
@@ -689,7 +806,7 @@ function roomCard(z){
   const tgt = cap(th,'target_temperature'), heating = cap(th,'salus_heating');
   const hum = cap(na,'measure_humidity'), co2 = cap(na,'measure_co2');
   const lights = ds.filter(isLight), spk = ds.filter(d => d.class==='speaker');
-  const onCount = lights.filter(d => cap(d,'onoff')).length;
+  const onCount = lights.filter(isLit).length;
   const outdoor = !th && /terass|õu|väli/i.test(z.name), garage = /garaa/i.test(z.name);
   if (t==null && !lights.length && !spk.length) return '';
   return `<section class="card room">
@@ -704,22 +821,23 @@ function roomCard(z){
       ${t!=null ? `<div class="dial click" onclick="graph('${z.id}')" title="Näita graafikut">${gauge({ v:t, min: outdoor?-25:garage?5:14, max: outdoor?35:garage?25:30, zones: tempZones(tgt), marker: tgt, label:'Temperatuur', unit:'°', dec:1, size:118, flame:false })}
         <div class="cap">${tgt!=null ? `seatud ${fmt(tgt)}°` : outdoor ? 'õues' : 'temperatuur'}</div></div>` : ''}
     </div>
-    ${lights.length ? `<div class="tiles" style="margin-top:12px">${lights.map(d => lightTile(d)).join('')}</div>${dimmers(lights)}` : ''}
+    ${lights.length ? `<div class="tiles two" style="margin-top:12px">${lights.map(d => lightTile(d)).join('')}</div>${dimmers(lights)}` : ''}
     ${spk.map(d => `<div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--line)">${nowPlaying(d, false)}</div>`).join('')}
   </section>`;
 }
 
 // ================= VALGUS =================
+function deadLamp(){ toast('Lamp ei vasta – lülita see seinast sisse ja oota umbes pool minutit'); }
 function lightTile(d, withRoom){
-  const on = !!cap(d,'onoff'), dim = cap(d,'dim'), p = cap(d,'measure_power');
-  return `<button class="tile ${on?'on':''} ${d.available===false?'offline':''}" onclick="setCap('${d.id}','onoff',${!on})">
+  const ls = lampState(d), on = !!cap(d,'onoff') && ls !== 'dead', dim = cap(d,'dim'), p = cap(d,'measure_power');
+  return `<button class="tile ${on?'on':''} ${ls==='dead'?'offline dead':ls==='dark'?'dark':''}" onclick="${ls==='dead' ? 'deadLamp()' : `setCap('${d.id}','onoff',${!on})`}">
     <div class="row"><span class="bulb">${icon('bulb',16)}</span><span class="sw"></span></div>
     <div><div class="nm">${esc(d.name.trim())}</div>
-      <div class="st">${withRoom ? esc(zones[d.zone]?.name || '') + ' · ' : ''}${on ? (dim!=null ? Math.round(dim*100)+'%' : 'põleb') + (p ? ' · ' + Math.round(p) + ' W' : '') : 'kustus'}</div></div>
+      <div class="st">${withRoom ? esc(zones[d.zone]?.name || '') + ' · ' : ''}${ls==='dead' ? 'ei vasta' : ls==='dark' ? 'sees, aga ei põle' : on ? (dim!=null ? Math.round(dim*100)+'%' : 'põleb') + (p ? ' · ' + Math.round(p) + ' W' : '') : 'kustus'}</div></div>
   </button>`;
 }
 function dimmers(ls){
-  return ls.filter(d => cap(d,'dim')!=null && cap(d,'onoff')).map(d => { const v = Math.round(cap(d,'dim')*100);
+  return ls.filter(d => cap(d,'dim')!=null && isOnish(d)).map(d => { const v = Math.round(cap(d,'dim')*100);
     return `<div class="slider"><span>${esc(d.name.trim())}</span><input type="range" min="1" max="100" value="${v}" ${rangeStyle(v,100,'var(--amber)')} onchange="setCap('${d.id}','dim',this.value/100)"><b style="min-width:36px;text-align:right">${v}%</b></div>` + colorCtl(d); }).join('');
 }
 // Värvitooni juhtimine (RGBW, nt „Lae LED riba“): eelvalikud + toon + küllastus
@@ -747,14 +865,14 @@ function lightsView(){
   const allRooms = lightRooms();
   if (LROOM && !allRooms.some(([z]) => z.id===LROOM)) LROOM = '';
   const rooms = LROOM ? allRooms.filter(([z]) => z.id===LROOM) : allRooms;
-  const chips = `<div class="roomchips"><button class="${LROOM?'':'on'}" onclick="setLRoom('')">Kõik toad</button>${allRooms.map(([z,ls]) => { const n = ls.filter(d=>cap(d,'onoff')).length; return `<button class="${LROOM===z.id?'on':''}" onclick="setLRoom('${z.id}')">${esc(z.name)}${n?` <i>${n}</i>`:''}</button>`; }).join('')}</div>`;
-  const onIds = rooms.flatMap(([,ls]) => ls.filter(d=>cap(d,'onoff')).map(d=>d.id));
-  const watts = rooms.flatMap(([,ls]) => ls).filter(d => cap(d,'onoff')).reduce((s,d) => s + (cap(d,'measure_power')||0), 0);
-  return chips + `<div class="sec"><h2>${LROOM ? esc(rooms[0][0].name) + ' · ' : ''}${onIds.length ? onIds.length + ' tuld põleb' : 'Kõik tuled on kustus'}${watts ? ` <span class="muted" style="font-weight:400">· ${Math.round(watts)} W</span>` : ''}</h2>
+  const chips = `<div class="roomchips"><button class="${LROOM?'':'on'}" onclick="setLRoom('')">Kõik toad</button>${allRooms.map(([z,ls]) => { const n = ls.filter(isLit).length; return `<button class="${LROOM===z.id?'on':''}" onclick="setLRoom('${z.id}')">${esc(z.name)}${n?` <i>${n}</i>`:''}</button>`; }).join('')}</div>`;
+  const onIds = rooms.flatMap(([,ls]) => ls.filter(isOnish).map(d=>d.id)), litN = rooms.flatMap(([,ls]) => ls.filter(isLit)).length;
+  const watts = rooms.flatMap(([,ls]) => ls).filter(isLit).reduce((s,d) => s + (cap(d,'measure_power')||0), 0);
+  return chips + `<div class="sec"><h2>${LROOM ? esc(rooms[0][0].name) + ' · ' : ''}${litN ? litN + (litN===1 ? ' tuli põleb' : ' tuld põleb') : 'Kõik tuled on kustus'}${watts ? ` <span class="muted" style="font-weight:400">· ${Math.round(watts)} W</span>` : ''}</h2>
       ${onIds.length?`<button class="btn sm" onclick="allOff(${JSON.stringify(onIds).replace(/"/g,"'")})">${icon('power',15)}Kustuta kõik</button>`:''}</div>
-    <div class="grid">${rooms.map(([z,ls]) => { const on = ls.filter(d=>cap(d,'onoff')).map(d=>d.id); return `<section class="card">
+    <div class="grid">${rooms.map(([z,ls]) => { const on = ls.filter(isOnish).map(d=>d.id); return `<section class="card">
       <div class="ch"><h3>${esc(z.name)}</h3>${on.length?`<button class="btn sm ghost" onclick="allOff(${JSON.stringify(on).replace(/"/g,"'")})">Kustuta</button>`:`<span class="muted" style="font-size:12px">kustus</span>`}</div>
-      <div class="tiles">${ls.map(d => lightTile(d)).join('')}</div>${dimmers(ls)}</section>`; }).join('')}</div>`;
+      <div class="tiles two">${ls.map(d => lightTile(d)).join('')}</div>${dimmers(ls)}</section>`; }).join('')}</div>`;
 }
 
 // ================= KÜTE =================
@@ -764,6 +882,18 @@ function changeTarget(id, delta){
 }
 const HOLD = { permanent:'püsiv seadistus', schedule:'ajakava', auto:'ajakava', temporary:'ajutine', off:'väljas', frost:'külmakaitse', eco:'säästurežiim' };
 const NIBE_MODE = { Default:'vaikimisi', Normal:'tavaline', Home:'kodus', Away:'eemal', Vacation:'puhkus' };
+// Lahtikäiv plokk: ≥900 px (arvuti, iPad külili) vaikimisi lahti, telefonis ja iPadil püsti kinni. Valik jääb värskendusel alles.
+function fold(key, title, sub, body){
+  const open = OPEN_DET[key] ?? innerWidth >= 900;
+  return `<details class="fold" ${open?'open':''} ontoggle="if(this.open!==${open}||OPEN_DET['${key}']!=null)OPEN_DET['${key}']=this.open"><summary><b>${title}</b><span>${sub}</span></summary><div class="fb">${body}</div></details>`;
+}
+const nibeDev = () => all().find(d => /nibe/i.test(d.name) || /nibe/i.test(d.driverId||''));
+function pumpLine(){
+  const n = nibeDev(); if (!n) return '';
+  const hz = parseFloat(n.settings?.status_5927), v = r => cap(n, nibeKey(n, r));
+  return `<section class="card pumpline"><div><b>${hz > 0 ? 'Pump töötab' : 'Pump seisab'}</b>${hz > 0 ? fmt(hz,0) + ' Hz' : ''}</div>
+    <div><b>${fmt(v('supply'))}°</b>pealevool</div><div><b>${fmt(v('ret'))}°</b>tagasivool</div><div><b>${fmt(v('hw'))}°</b>soe vesi</div>${n.available===false ? '<div class="bad">ühendus maas</div>' : ''}</section>`;
+}
 function heatView(){
   const cards = roomsSorted().map(z => {
     const ds = devsIn(z);
@@ -772,16 +902,23 @@ function heatView(){
     const t = cap(th,'measure_temperature') ?? cap(na,'measure_temperature'); if (t==null) return '';
     const tgt = cap(th,'target_temperature'), heating = cap(th,'salus_heating');
     const outdoor = !th && /terass|õu|väli/i.test(z.name), garage = /garaa/i.test(z.name);
-    return `<section class="card kcard">
+    const off = th && cap(th,'salus_hold_mode')==='off', extra = tgt!=null ? comfortLine(th)+holdLine(th)+flowLine(th) : '', ok = 'r' + z.id;
+    const stTxt = off ? 'põrand väljas' : heating ? '<span class="heating-on">🔥 kütab</span>' : th ? 'soe käes' : outdoor ? 'õues' : 'ainult andur';
+    return `<section class="card kcard ${OPEN_DET[ok]?'open':''}">
+      <div class="m-only krow"><button class="nm" ${extra ? `onclick="OPEN_DET['${ok}']=!OPEN_DET['${ok}'];render()" aria-expanded="${!!OPEN_DET[ok]}"` : `onclick="graph('${z.id}')"`}><b>${esc(z.name)}</b><span>${stTxt}${extra ? `<em class="${OPEN_DET[ok]?'up':''}"></em>` : ''}</span></button>
+        <button class="now" onclick="graph('${z.id}')" aria-label="${esc(z.name)} graafik">${fmt(t)}°</button>
+        ${tgt!=null ? `<div class="st"><button onclick="changeTarget('${th.id}',-0.5)" aria-label="Jahedamaks">−</button><b>${fmt(tgt)}°</b><button onclick="changeTarget('${th.id}',0.5)" aria-label="Soojemaks">+</button></div>` : ''}</div>
       <div class="ch"><h3>${esc(z.name)}</h3>${th && cap(th,'salus_hold_mode')==='off' ? '<span class="pill">põrand väljas</span>' : heating ? '<span class="pill a">🔥 kütab</span>' : th ? '<span class="pill" title="Tuba on seatud temperatuuril – põranda ring on kinni">soe käes</span>' : ''}</div>
       <div class="dial click" onclick="graph('${z.id}')" title="Näita graafikut">${gauge({ v:t, min: outdoor?-25:garage?5:14, max: outdoor?35:garage?25:30, zones: tempZones(tgt), marker: tgt, label:'Temperatuur', unit:'°', dec:1, size:168 })}</div>
       ${tgt!=null ? `<div class="stepper"><button onclick="changeTarget('${th.id}',-0.5)" title="Jahedamaks">−</button><b>${fmt(tgt)}°</b><button onclick="changeTarget('${th.id}',0.5)" title="Soojemaks">+</button></div>
-        ${comfortLine(th)}${holdLine(th)}${flowLine(th)}`
+        <div class="kextra">${extra}</div>`
         : `<div class="hstate">${outdoor?'õues':'ainult andur'}</div>`}
     </section>`; }).join('');
-  return `${unitsSection()}
-    <div class="sec"><h2>Toad · põrandaküte</h2><span class="muted">− / + muudab 0,5° kaupa · graafikul <span style="color:#f97316">━ tegelik</span> <span style="color:#94a3b8">┄ seatud</span> (7 p)</span></div>
-    <details class="explain" ${OPEN_DET.floor?'open':''} ontoggle="OPEN_DET.floor=this.open"><summary>Kuidas põrandaküte töötab?</summary>
+  return `${pumpLine()}
+    <div class="sec"><h2>Toad · põrandaküte</h2><span class="muted d-only">− / + muudab 0,5° kaupa · graafikul <span style="color:#f97316">━ tegelik</span> <span style="color:#94a3b8">┄ seatud</span> (7 p)</span></div>
+    <div class="grid sm">${cards}</div>
+    <div style="margin-top:14px">${flowSummary(all().filter(d => d.class==='thermostat' && cap(d,'target_temperature')!=null && cap(d,'measure_temperature')!=null))}</div>
+    <details class="explain" style="margin:0" ${OPEN_DET.floor?'open':''} ontoggle="OPEN_DET.floor=this.open"><summary>Kuidas põrandaküte töötab?</summary>
       <p>NIBE soojuspump soojendab vee ja saadab selle põrandatorudesse. Igas toas on Salus termostaat, mis avab või sulgeb selle toa põrandaringi:</p>
       <ul><li><b>🔥 kütab</b> – tuba on seatud temperatuurist jahedam, ring on lahti ja soe vesi voolab põrandasse.</li>
         <li><b>soe käes</b> – tuba on juba seatud temperatuuril, ring on kinni (see on normaalne).</li>
@@ -794,10 +931,8 @@ function heatView(){
         <li><b>Piiri peal</b> – praegu jõuab, aga varu pole; külmal ajal võib vaja minna lisa.</li>
         <li>Kui mitu tuba korraga ei jõua, on vesi ise liiga jahe → tõsta pigem NIBE küttenihet kui keera kõiki ringe.</li></ul>
       <p class="muted">Põrand on aeglane: muutus tuleb tuppa tavaliselt 1–3 tunni jooksul.</p></details>
-    ${flowSummary(all().filter(d => d.class==='thermostat' && cap(d,'target_temperature')!=null && cap(d,'measure_temperature')!=null))}
-    <div class="grid sm">${cards}</div>
-    <div class="sec"><h2>Küte ja elekter kõrvuti</h2><span class="muted">õues, VVM pealevool (BT2), põranda tagasivool ja maja elektritarve</span></div>
-    <section class="card"><div id="heinline" class="chart">${HE_CACHE && HE_CACHE.res === HE_RES ? HE_CACHE.html : '<p class="skel">Laen graafikut…</p>'}</div></section>`;
+    ${unitsSection()}
+    ${fold('hegraph','Küte ja elekter kõrvuti','graafik', `<p class="muted" style="margin:0 0 8px;font-size:12.5px">õues, VVM pealevool (BT2), põranda tagasivool ja maja elektritarve</p><div id="heinline" class="chart">${HE_CACHE && HE_CACHE.res === HE_RES ? HE_CACHE.html : '<p class="skel">Laen graafikut…</p>'}</div>`)}`;
 }
 // NIBE väljad: vana äpp (com.galcar.nibe: capability_N) ja ametlik myUplink (com.myuplink: measure_temperature.*)
 const NIBE_KEYS = { supply:['capability_1','measure_temperature.supply4'], ret:['capability_2','measure_temperature.return14'],
@@ -924,10 +1059,10 @@ function unitsSection(){
         <div class="stepper"><button onclick="changeTarget('${d.id}',-1)">−</button><b>${fmt(tg,0)}°</b><button onclick="changeTarget('${d.id}',1)">+</button></div>
         <div class="seg" style="margin:0">${['heat','cool','auto','dry','fan'].map(k => `<button class="${m===k?'on':''}" onclick="setCap('${d.id}','thermostat_mode','${k}')">${AC_MODE[k]}</button>`).join('')}</div></div>` : ''}
     </section>`; };
-  return `<div class="sec"><h2>Kütteseadmed</h2><span class="muted">soojuspumbad</span></div>
-    <div class="cols c2">${nibe ? floorCard() : `<section class="card pad-lg"><div class="ch"><div class="t"><span class="ic" style="background:color-mix(in srgb,var(--orange) 15%,transparent);color:var(--orange)">${icon('flame')}</span><div><h3>NIBE soojuspump</h3><div class="muted" style="font-size:12px">pealevool, tagasivool, soe vesi, režiim</div></div></div><span class="pill">pole Homeys</span></div>
+  const ac = acs[0], sum = [nibe ? 'NIBE' : '', ac ? `${zones[ac.zone]?.name || 'õhksoojuspump'} ${fmt(cap(ac,'measure_temperature'))}°, seatud ${fmt(cap(ac,'target_temperature'),0)}°` : ''].filter(Boolean).join(' · ');
+  return fold('units', 'Soojuspumbad', esc(sum), `<div class="cols c2 units">${nibe ? floorCard() : `<section class="card pad-lg"><div class="ch"><div class="t"><span class="ic" style="background:color-mix(in srgb,var(--orange) 15%,transparent);color:var(--orange)">${icon('flame')}</span><div><h3>NIBE soojuspump</h3><div class="muted" style="font-size:12px">pealevool, tagasivool, soe vesi, režiim</div></div></div><span class="pill">pole Homeys</span></div>
       <p class="muted" style="margin:6px 0 0;font-size:13px">NIBE seade on Homeyst eemaldatud. Lisa see uuesti: Homey äpp → <b>Seadmed → + → myUplink → NIBE</b>. Siis ilmuvad siia põranda pealevool/tagasivool, soe vesi ja kompressor.</p></section>`}
-    ${acs.map(card).join('')}</div>`;
+    ${acs.map(card).join('')}</div>`);
 }
 
 // ---------- Kütte ajalugu: kui hästi tuba seatud temperatuuri hoiab ----------
@@ -1785,7 +1920,8 @@ function edPick(i){ const x = EDAY?.rows?.[i], el = document.getElementById('edp
     ostetud ${fmt(x.kwh,1)} kWh · ${fmt(x.eur,2)} € (keskm. ${fmt(x.kwh ? x.eur / x.kwh * 100 : 0,1)} s/kWh)${x.hp != null ? ` · garaaž ${fmt(x.hp,1)} kWh ${fmt(x.hpEur,2)} € · maja ${fmt(Math.max(0,rest),1)} kWh` : ''} · kuutasu ${fmt(x.fixed,2)} €${x.sell > 0.005 ? ` · müük −${fmt(x.sell,2)} €` : ''}${x.temp != null ? ` · õues ${fmt(x.temp,1)}°` : ''}${x.ahi ? ' · 🔥 ahi köeti' : ''}${x.saun ? ' · 🧖 saun' : ''}${x.gap ? '<br>⚠ Homey ei saanud sel ajal arvesti andmeid – kogus tuli järgmisel päeval korraga.' : ''}`; }
 function energyToday(){
   const e = ETODAY; const { pv } = energyDevs();
-  const k = v => v==null ? '–' : fmt(v,1) + '<small> kWh</small>';
+  const wait = !e && !DEMO;
+  const k = v => v==null ? (wait ? '<small>laen…</small>' : '–') : fmt(v,1) + '<small> kWh</small>';
   const eu = v => v==null ? '–' : fmt(v,2) + '<small> €</small>';
   const ct = v => v==null ? '–' : fmt(v*100,1);
   const sol = e?.sol ?? cap(pv,'meter_power.today');
@@ -1799,7 +1935,7 @@ function energyToday(){
     <div><b>${k(house)}</b><span>maja tarbis</span></div>
     <div><b style="color:var(--red)">${k(e?.imp)}</b><span>ostetud võrgust</span></div>
     <div><b style="color:var(--green)">${k(e?.exp)}</b><span>müüdud võrku</span></div>
-    <div><b>${e?.chg==null?'–':fmt(e.chg,1)} / ${k(e?.dis)}</b><span>aku laetud / antud</span></div>
+    <div><b>${wait ? k(null) : (e?.chg==null?'–':fmt(e.chg,1)) + ' / ' + k(e?.dis)}</b><span>aku laetud / antud</span></div>
     ${self!=null ? `<div><b>${fmt(self,0)}<small> %</small></b><span>omavarustatus</span></div>` : ''}
   </div>`;
   const moneyHtml = !m ? '' : (() => {
@@ -1830,8 +1966,8 @@ function energyToday(){
     <div><b style="color:#f59e0b">${eu(m.saved)}</b><span>päike hoidis kokku</span><em>${m.solUsedKwh!=null ? fmt(m.solUsedKwh,1)+' kWh oma päikest · ' : ''}ei pidanud ostma täishinnaga</em></div>
   </div><div class="muted" style="font-size:11px;margin-top:6px">Sinu leping: Enefit „Muutuv“ (börsihind, marginaali pole) + Elektrilevi „Võrk 4“ – võrgutasu päeval 3,69 / öösel 2,10 s, taastuvenergia 0,84 + varustuskindlus 0,76 + aktsiis 0,21 + tasakaalustamine 0,37 s/kWh, kõik + KM 24 %. Müügitulu on ilma KM-ita, sest eraisikuna müües käibemaksu ei saa (arvel „Ei ole käive“).</div>`; })(),
     hind: priceHtml(m, cmp, ct, hh) }; })();
-  return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px"><span class="muted" style="font-size:12px">${ETAB==='hind' ? 'Täna ja homme · koos KM-iga' : ETAB==='raha' ? 'Kõik summad koos KM-iga' : 'Täna alates südaööst'}</span>
-    <div class="seg" style="margin:0">${tabs.map(([k,l]) => `<button class="${ETAB===k?'on':''}" onclick="ETAB='${k}';render()">${l}</button>`).join('')}</div></div>
+  return `<div class="ehd"><span class="muted" style="font-size:12px">${ETAB==='hind' ? 'Täna ja homme · koos KM-iga' : ETAB==='raha' ? 'Kõik summad koos KM-iga' : 'Täna alates südaööst'}</span>
+    <div class="seg">${tabs.map(([k,l]) => `<button class="${ETAB===k?'on':''}" onclick="ETAB='${k}';render()">${l}</button>`).join('')}</div></div>
     ${ETAB==='raha' ? moneyHtml.raha : ETAB==='hind' ? moneyHtml.hind : kwhHtml}`;
 }
 
@@ -2105,7 +2241,10 @@ function start(){
   clearInterval(timer);
   if(!DEMO) timer = setInterval(() => { const ae = document.activeElement; if(!busy.size && !document.hidden && !(ae && /SELECT|INPUT/.test(ae.tagName)) && !$('#modal').innerHTML) load(); }, 8000);
 }
-document.addEventListener('visibilitychange', () => { if(!document.hidden && (KEY||DEMO)) load(); });
+// Avaneb alati Ülevaade; ka siis, kui paneel on olnud taustal üle 10 minuti
+let HIDDEN_AT = 0;
+document.addEventListener('visibilitychange', () => { if (document.hidden) HIDDEN_AT = Date.now(); else if (HIDDEN_AT && Date.now() - HIDDEN_AT > 600e3 && (KEY||DEMO) && Object.keys(devices).length && VIEW !== 'ylevaade') { closeGraph(); setView('ylevaade'); }
+  if(!document.hidden && (KEY||DEMO)) load(); });
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => { if (THEME==='auto' && Object.keys(devices).length) render(); });
 (KEY || DEMO) ? start() : setup();
 </script>
