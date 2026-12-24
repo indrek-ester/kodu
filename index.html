@@ -356,6 +356,18 @@ footer a{color:inherit;cursor:pointer;text-decoration:underline}
 @media (prefers-reduced-motion: reduce){ *{animation:none!important;transition:none!important} }
 .hzw[data-r="24"] .hz7,.hzw[data-r="7"] .hz24{display:none}
 .hzw[data-r="24"] .b24,.hzw[data-r="7"] .b7{background:var(--surface);color:var(--ink);box-shadow:var(--shadow)}
+/* ================= Elektri hind ================= */
+.eflow>.lai{grid-column:1/-1;min-width:0}
+.pnow{display:flex;flex-wrap:wrap;gap:10px 28px;margin-bottom:12px}
+.pnow b{display:block;font-size:22px;font-weight:600;letter-spacing:-.02em;line-height:1.25}.pnow b small{font-size:13px;font-weight:500;color:var(--muted);letter-spacing:0}
+.pnow span{font-size:12.5px;color:var(--muted)}
+.pday{display:grid;grid-template-columns:1fr 1fr;font-size:12px;color:var(--muted);margin-bottom:4px}
+.pax{position:relative;height:24px;font-size:12px;color:var(--muted)}.pax span{position:absolute;top:4px}
+.ptab{width:100%;border-collapse:collapse;font-size:13.5px}
+.ptab th{text-align:left;font-weight:500;color:var(--muted);width:30%}.ptab td{width:35%}
+.ptab th,.ptab td{padding:8px 4px 8px 0;border-top:1px solid var(--line);vertical-align:baseline}.ptab thead th,.ptab thead td{border:0;padding-top:0;color:var(--muted);font-size:12px;font-weight:500}
+.ptab b{font-weight:600;font-size:15px;display:inline-block;min-width:38px}.ptab td span{font-size:12px;color:var(--muted);white-space:nowrap}
+
 /* ================= Seadme järgi: telefon <700 · iPad püsti 700–899 · iPad külili / arvuti ≥900 ================= */
 .m-only{display:none!important}
 .kv,.vals,.etoday{display:flex;flex-wrap:wrap}
@@ -1452,10 +1464,9 @@ function energyBlock(){
   const night = isNight(pvW), img = night ? (HOUSE_OO || HOUSE_IMG) : (HOUSE_IMG || HOUSE_OO);
   const svg = img ? photoScene(pvW, batW, soc, gridW, load, night && !!HOUSE_OO || !HOUSE_IMG) : houseScene(pvW, batW, soc, gridW, load);
   return `<section class="card pad-lg"><div class="eflow ${img && VIEW==='energia' ? 'one' : ''}">
-      <div><div onclick="setView('energia')" style="cursor:pointer">${svg}</div>
-        </div>
-      <div>${energyToday()}${soc!=null ? `<div style="margin-top:12px"><div class="muted" style="font-size:12px;display:flex;justify-content:space-between"><span>Aku laetus</span><b style="color:var(--ink)">${fmt(soc,0)}%</b></div><div class="socbar"><i style="width:${soc}%"></i></div>
+      <div><div onclick="setView('energia')" style="cursor:pointer">${svg}</div>${soc!=null ? `<div style="margin-top:12px"><div class="muted" style="font-size:12px;display:flex;justify-content:space-between"><span>Aku laetus</span><b style="color:var(--ink)">${fmt(soc,0)}%</b></div><div class="socbar"><i style="width:${soc}%"></i></div>
         <div class="legend-s">Akut juhib Markedroid – paneel ainult näitab.</div></div>` : ''}</div>
+      ${(([kõrval, all]) => `<div>${kõrval}</div>${all ? `<div class="lai">${all}</div>` : ''}`)(energyToday().split(LAI))}
     </div></section>`;
 }
 // ---------- Energia: oma maja foto (hoitakse Homeys HomeyScripti globaalis – nähtav kõigis võtmega seadmetes, MITTE avalikus GitHubis) ----------
@@ -1694,6 +1705,7 @@ async function loadEnergyToday(){
   if (['energia','ylevaade'].includes(VIEW)) render();
 }
 let ETAB = 'kwh';
+const LAI = '<!--lai-->';   // selle järel olev osa läheb Energia kaardis pildi alla, kogu laiuses
 // Hinnagraafiku kohtspikker: hiir üle tulba või puudutus (tahvel/telefon) näitab kellaaega ja hinda
 let PCH = { hours:[], m0:0 }, PSEL = null, PSEL_TAP = false;
 function pTipTxt(t){
@@ -1727,39 +1739,38 @@ function priceHtml(m, cmp, ct, hh){
   if (st) { st.minAt = tom.find(x => x[1]===st.min)[0]; st.maxAt = tom.find(x => x[1]===st.max)[0]; }
   const cheap3 = (arr) => { let best=null; for (let i=0;i+2<arr.length;i++){ if (arr[i+2][0]-arr[i][0] !== 2*3600e3) continue; const v=(arr[i][1]+arr[i+1][1]+arr[i+2][1])/3; if (!best||v<best[1]) best=[arr[i][0],v]; } return best; };
   const nowH = new Date().setMinutes(0,0,0), c3t = cheap3(hours.filter(x => x[0] >= nowH && x[0] < m1)), c3m = cheap3(tom);
-  const card = (b, l, em, col) => `<div><b${col?` style="color:${col}"`:''}>${b}<small> s</small></b><span>${l}</span>${em?`<em>${em}</em>`:''}</div>`;
   // graafik
   let chart = '';
   PCH = { hours, m0 };
   if (hours.length) {
-    const W = 960, H = 170, top = 14, bot = 22, bw = W/48, mx = Math.max(...hours.map(x=>x[1]), 0.01), mn = Math.min(0, ...hours.map(x=>x[1]));
+    const W = 960, H = 170, top = 6, bot = 0, bw = W/48, mx = Math.max(...hours.map(x=>x[1]), 0.01), mn = Math.min(0, ...hours.map(x=>x[1]));
     const y = v => top + (H-top-bot) * (mx - v) / (mx - mn || 1), y0 = y(0);
     const all = hours.map(x=>x[1]), avg = all.reduce((a,b)=>a+b,0)/all.length;
     const col = v => v < avg*0.8 ? 'var(--green)' : v > avg*1.2 ? 'var(--red)' : '#f59e0b';
     const bars = hours.map(([t,v]) => { const h = Math.round((t-m0)/3600e3), x = h*bw, cur = t === nowH, past = t < nowH;
       return `<rect data-t="${t}" x="${x+1.5}" y="${Math.min(y(v),y0)}" width="${bw-3}" height="${Math.max(1,Math.abs(y0-y(v)))}" rx="2" fill="${col(v)}" opacity="${past?0.35:cur?1:0.85}"${cur?' stroke="var(--text)" stroke-width="1.5"':''}${PSEL===t?' class="sel"':''}></rect>`; }).join('');
-    const ticks = [0,6,12,18,24,30,36,42].map(h => `<text x="${h*bw+2}" y="${H-6}" font-size="11" fill="var(--muted)">${String(h%24).padStart(2,'0')}</text>`).join('');
-    chart = `<div class="pchart" onmousemove="pTip(event)" onmouseleave="pTip(null)" onclick="pTip(event,1)"><div class="ptip" id="ptip">${PSEL!=null ? pTipTxt(PSEL) : ''}</div><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="width:100%;height:170px;display:block">
+    const ticks = [0,6,12,18,24,30,36,42].map(h => `<span style="left:${h/48*100}%">${String(h%24).padStart(2,'0')}</span>`).join('');
+    chart = `<div class="pchart" onmousemove="pTip(event)" onmouseleave="pTip(null)" onclick="pTip(event,1)"><div class="ptip" id="ptip">${PSEL!=null ? pTipTxt(PSEL) : ''}</div><div class="pday"><span>Täna</span><span>Homme</span></div><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="width:100%;height:150px;display:block">
       <line x1="${W/2}" y1="0" x2="${W/2}" y2="${H-bot}" stroke="var(--border)" stroke-dasharray="3 3"/>
-      <text x="4" y="11" font-size="11" fill="var(--muted)">täna</text>${tom.length?`<text x="${W/2+4}" y="11" font-size="11" fill="var(--muted)">homme</text>`:''}
-      ${bars}${ticks}</svg>
+      ${bars}</svg><div class="pax">${ticks}</div>
       ${tom.length ? '' : `<div class="pnone">Homsed hinnad avaldatakse u kell 14</div>`}</div>
-      <div class="muted" style="font-size:11px;margin:4px 0 10px"><span style="color:var(--green)">■</span> odav &nbsp;<span style="color:#f59e0b">■</span> keskmine &nbsp;<span style="color:var(--red)">■</span> kallis &nbsp;· raamiga tulp = praegune tund</div>`;
+      <div class="muted" style="font-size:11px;margin:6px 0 12px"><span style="color:var(--green)">■</span> odav &nbsp;<span style="color:#f59e0b">■</span> keskmine &nbsp;<span style="color:var(--red)">■</span> kallis &nbsp;· raamiga = praegu</div>`;
   }
-  return `<div class="muted" style="font-size:11.5px;margin-bottom:8px">Kogu hind sentides kWh kohta: börs + võrgutasu (päev/öö) + tasud + KM. Öö ja nädalavahetus on võrgutasu tõttu odavamad.</div>${chart}
-    <div class="ptitle">Täna</div><div class="etoday money">
-    ${card(ct(m.now),'praegu',cmp)}
-    ${card(ct(m.avg),'päeva keskmine')}
-    ${card(ct(m.min),'odavaim','kell '+hh(m.minAt),'var(--green)')}
-    ${card(ct(m.max),'kalleim','kell '+hh(m.maxAt),'var(--red)')}
-    ${c3t ? card(ct(c3t[1]),'odavaim 3 h ülejäänud päeval','kell '+hh(c3t[0])+'–'+hh(c3t[0]+3*3600e3)+' · nt pesumasin') : ''}
-    </div>
-    <div class="ptitle">Homme</div>${st ? `<div class="etoday money">
-    ${card(ct(st.avg),'päeva keskmine', m.avg!=null ? (st.avg < m.avg*0.95 ? 'odavam kui täna' : st.avg > m.avg*1.05 ? 'kallim kui täna' : 'umbes sama kui täna') : '')}
-    ${card(ct(st.min),'odavaim','kell '+hh(st.minAt),'var(--green)')}
-    ${card(ct(st.max),'kalleim','kell '+hh(st.maxAt),'var(--red)')}
-    ${c3m ? card(ct(c3m[1]),'odavaim 3 h','kell '+hh(c3m[0])+'–'+hh(c3m[0]+3*3600e3)) : ''}
-    </div>` : `<p class="muted" style="font-size:12px;margin:0">Homseid hindu veel pole – Nord Pool avaldab need iga päev u kell 14 (Eesti aja järgi). Paneel toob need ise.</p>`}`;
+  // täna ja homme samal alusel: tunni keskmised (nagu graafikul)
+  const td = hours.filter(x => x[0] < m1), dv = td.map(x => x[1]);
+  const sT = dv.length ? { avg: dv.reduce((a,b)=>a+b,0)/dv.length, min: Math.min(...dv), max: Math.max(...dv) } : null;
+  if (sT) { sT.minAt = td.find(x => x[1]===sT.min)[0]; sT.maxAt = td.find(x => x[1]===sT.max)[0]; }
+  const span = c => hh(c[0]) + '–' + hh(c[0]+3*3600e3);
+  const cell = (v, em, col) => v==null ? '<td class="faint">–</td>' : `<td><b${col?` style="color:${col}"`:''}>${ct(v)}</b>${em?`<span>${em}</span>`:''}</td>`;
+  const row = (l, f) => `<tr><th>${l}</th>${f(sT, c3t)}${f(st, c3m)}</tr>`;
+  return `<div class="pnow"><div><b>${ct(m.now)}<small> s/kWh</small></b><span>praegu${cmp ? ' · ' + cmp : ''}</span></div>
+      ${c3t ? `<div><b>${span(c3t)}</b><span>odavaim 3 h täna veel · ${ct(c3t[1])} s</span></div>` : ''}</div>
+    <table class="ptab"><thead><tr><th>s/kWh</th><td>Täna</td><td>Homme</td></tr></thead><tbody>
+      ${row('Keskmine', x => cell(x?.avg))}
+      ${row('Odavaim', x => cell(x?.min, x && 'kell '+hh(x.minAt), 'var(--green)'))}
+      ${row('Kalleim', x => cell(x?.max, x && 'kell '+hh(x.maxAt), 'var(--red)'))}
+      ${row('Odavaim 3 h', (x, c) => cell(c?.[1], c && span(c)))}
+    </tbody></table>${LAI}${chart}`;
 }
 // 19.12 Kulu vahelehe periood: täna / eile / see nädal / eelmine nädal / see kuu / eelmine kuu
 let EPER = 'tana'; const EPER_DATA = {};
@@ -1940,7 +1951,7 @@ function energyToday(){
   </div>`;
   const moneyHtml = !m ? '' : (() => {
     const hh = t => t==null ? '' : new Date(t).toLocaleTimeString('et-EE',{hour:'2-digit',minute:'2-digit'});
-    const cmp = m.now==null || m.avg==null ? '' : m.now < m.avg*0.85 ? 'odavam kui päeva keskmine – hea aeg tarbida' : m.now > m.avg*1.15 ? 'kallim kui päeva keskmine – tasub oodata' : 'umbes päeva keskmine';
+    const cmp = m.now==null || m.avg==null ? '' : m.now < m.avg*0.85 ? 'odav, hea aeg tarbida' : m.now > m.avg*1.15 ? 'kallis, tasub oodata' : 'umbes päeva keskmine';
     const pSel = `<select class="station" style="width:auto;margin:0 0 10px" onchange="EPER=this.value;render()">${EPERS.map(([k,l]) => `<option value="${k}"${EPER===k?' selected':''}>${l}</option>`).join('')}</select>`;
     let pm = m, pe = e, pNote = '';
     if (EPER !== 'tana') { const pd = EPER_DATA[EPER];
@@ -1959,14 +1970,14 @@ function energyToday(){
         <div style="font-size:30px;font-weight:700;line-height:1.2">${fmt(m.net,2)} €</div>
         ${prog!=null ? `<div class="muted" style="font-size:12.5px">Kuu lõpuks tuleb arveks umbes <b style="color:var(--ink)">${fmt(prog,0)} €</b> (kui tarbimine jätkub samamoodi)</div>` : ''}
         <div class="muted" style="font-size:11.5px;margin-top:4px">= ostetud elekter ${fmt(m.buy,2)} € + kuutasud ${fmt(m.fixed,2)} € − müük ${fmt(m.sell,2)} €</div></div>`;
-      return head + `<div class="etoday money">
+      return head + LAI + `<div class="etoday money">
     <div><b style="color:var(--red)">${eu(m.buy)}</b><span>ostetud elekter</span><em>${e?.imp!=null ? fmt(e.imp,1)+' kWh · ' : ''}börs ${fmt(m.buyBors||0,2)} € + võrk ja tasud ${fmt(m.buyFees||0,2)} €</em></div>
     <div><b>${eu(m.fixed)}</b><span>kuutasud (${EPER==='tana' ? 'tänane' : 'perioodi'} osa)</span><em>võrk 24,96 € + Enefit 3,24 € kuus + KM</em></div>
     <div><b style="color:var(--green)">${eu(m.sell)}</b><span>teenisin müügist</span><em>${e?.exp!=null ? fmt(e.exp,1)+' kWh võrku · ' : ''}börsihind − tasakaalustamistasu</em></div>
     <div><b style="color:#f59e0b">${eu(m.saved)}</b><span>päike hoidis kokku</span><em>${m.solUsedKwh!=null ? fmt(m.solUsedKwh,1)+' kWh oma päikest · ' : ''}ei pidanud ostma täishinnaga</em></div>
-  </div><div class="muted" style="font-size:11px;margin-top:6px">Sinu leping: Enefit „Muutuv“ (börsihind, marginaali pole) + Elektrilevi „Võrk 4“ – võrgutasu päeval 3,69 / öösel 2,10 s, taastuvenergia 0,84 + varustuskindlus 0,76 + aktsiis 0,21 + tasakaalustamine 0,37 s/kWh, kõik + KM 24 %. Müügitulu on ilma KM-ita, sest eraisikuna müües käibemaksu ei saa (arvel „Ei ole käive“).</div>`; })(),
+  </div><details class="explain" style="margin:10px 0 0" ${OPEN_DET.lep?'open':''} ontoggle="OPEN_DET.lep=this.open"><summary>Leping ja tasud</summary><p class="muted" style="font-size:12px">Sinu leping: Enefit „Muutuv“ (börsihind, marginaali pole) + Elektrilevi „Võrk 4“ – võrgutasu päeval 3,69 / öösel 2,10 s, taastuvenergia 0,84 + varustuskindlus 0,76 + aktsiis 0,21 + tasakaalustamine 0,37 s/kWh, kõik + KM 24 %. Müügitulu on ilma KM-ita, sest eraisikuna müües käibemaksu ei saa (arvel „Ei ole käive“).</p></details>`; })(),
     hind: priceHtml(m, cmp, ct, hh) }; })();
-  return `<div class="ehd"><span class="muted" style="font-size:12px">${ETAB==='hind' ? 'Täna ja homme · koos KM-iga' : ETAB==='raha' ? 'Kõik summad koos KM-iga' : 'Täna alates südaööst'}</span>
+  return `<div class="ehd"><span class="muted" style="font-size:12px">${ETAB==='hind' ? 'Börs + võrk + tasud + KM' : ETAB==='raha' ? 'Kõik summad koos KM-iga' : 'Täna alates südaööst'}</span>
     <div class="seg">${tabs.map(([k,l]) => `<button class="${ETAB===k?'on':''}" onclick="ETAB='${k}';render()">${l}</button>`).join('')}</div></div>
     ${ETAB==='raha' ? moneyHtml.raha : ETAB==='hind' ? moneyHtml.hind : kwhHtml}`;
 }
