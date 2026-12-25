@@ -496,7 +496,7 @@ const DEMO = new URLSearchParams(location.search).has('demo');
 // Ventilatsiooni (WOLF) loogikamuutujad – loetakse ükshaaval ID järgi, mitte kogu nimekirja (seal on ka paroole)
 const VARS = { mode:'237a89ad-f038-4916-b7ad-a72ff18a3977', sup:'e4d1ecdd-a06c-4c6e-ae15-4b1308bd1e86', ext:'53e3c371-49f3-4e3b-877b-2fe6c3c65070',
   want:'1e82e8f3-e705-41b5-902e-202b24340b5c', co2:'b6f8ccd8-4923-4ebc-8f26-fc185aaaab3d', fault:'d67cac6d-c91a-4a3b-ba4c-2efbe8db2123',
-  filter:'e774b68d-c9c0-455b-803d-bdf750435e57', away:'106b5a3a-e667-4ef3-baad-22484ceabab3', pesu:'44904263-e544-44da-b2ee-1a60d42bf299' };
+  filter:'e774b68d-c9c0-455b-803d-bdf750435e57', away:'106b5a3a-e667-4ef3-baad-22484ceabab3', pesu:'44904263-e544-44da-b2ee-1a60d42bf299', kuiv:'d83a29ea-d2ab-4e54-a024-68b16c284157' };
 
 const store = {
   get(k){ try{return localStorage.getItem(k)}catch(e){return null} },
@@ -826,15 +826,18 @@ function adviceCard(){
 }
 // Masinad: pesumasin (Home Connect, ainult olek) ja robottolmuimeja
 const capTs = (d,c) => new Date(d?.capabilitiesObj?.[c]?.lastUpdated || 0).getTime();
-function washerState(){
-  const d = all().find(x => cap(x,'bshc_string.remaining_time') !== undefined); if (!d) return null;
-  const m = String(cap(d,'bshc_string.remaining_time') || '').match(/^(\d+):(\d\d)/), min = m ? +m[1]*60 + +m[2] : 0, open = !!cap(d,'alarm_contact');
-  if (min > 0) return { d, on:true, t:`Peseb, jäänud ${min >= 60 ? Math.floor(min/60) + ' h ' : ''}${min%60} min`, s:`valmis umbes kell ${hm(capTs(d,'bshc_string.remaining_time') + min*60e3)}` };
-  if (V && +V.pesu > 0) return { d, on:true, t:'Peseb', s:'jäänud aega masin ei teata' };
-  const end = capTs(d,'bshc_string.remaining_time');
-  if (!open && end > capTs(d,'alarm_contact') && Date.now() - end < 24*3600e3) return { d, done:true, t:'Pesu on valmis', s:`lõppes kell ${hm(end)}, ust pole veel avatud` };
-  return { d, t:'Ei tööta', s: open ? 'uks on lahti' : 'uks on kinni' };
+// Home Connect: pesumasin, kuivati ja (kui lisatakse) nõudepesumasin – sama loogika, tüüp tuleb draiverist
+const HC = [['washer','Pesumasin','Peseb','Pesu on valmis','pesu'], ['dryer','Kuivati','Kuivatab','Kuivatus on valmis','kuiv'], ['dishwasher','Nõudepesumasin','Peseb nõusid','Nõud on puhtad','nou']];
+function hcState([drv, n, kaib, valmis, v]){
+  const d = all().find(x => String(x.driverId||'').endsWith('home-connect:' + drv)); if (!d) return null;
+  const rt = String(cap(d,'bshc_string.remaining_time') || ''), m = rt.match(/^(\d+):(\d\d)/), min = m ? +m[1]*60 + +m[2] : 0, open = !!cap(d,'alarm_contact');
+  if (min > 0) return { d, n, on:true, t:`${kaib}, jäänud ${min >= 60 ? Math.floor(min/60) + ' h ' : ''}${min%60} min`, s:`valmis umbes kell ${hm(capTs(d,'bshc_string.remaining_time') + min*60e3)}` };
+  if (V && +V[v] > 0) return { d, n, on:true, t:kaib, s:'jäänud aega masin ei teata' };
+  const end = capTs(d,'bshc_string.remaining_time'), pr = cap(d,'bshc_string.progress');
+  if (m && (pr == null || /^100/.test(pr)) && !open && end > capTs(d,'alarm_contact') && Date.now() - end < 24*3600e3) return { d, n, done:true, t:valmis, s:`lõppes kell ${hm(end)}, ust pole veel avatud` };
+  return { d, n, t:'Ei tööta', s: open ? 'uks on lahti' : 'uks on kinni' };
 }
+const hcAll = () => HC.map(hcState).filter(Boolean);
 function robotState(){
   const d = all().find(x => x.class==='vacuumcleaner'); if (!d) return null;
   const st = cap(d,'state_station'), err = cap(d,'alarm_error') ? String(cap(d,'error_message')||'viga') : '';
@@ -842,11 +845,11 @@ function robotState(){
   return { d, on: cap(d,'state_device')==='cleaning', t, s:`aku ${fmt(cap(d,'measure_battery'),0)}%`, err: /auth/i.test(err) ? 'Sisselogimine on aegunud. Logi Homeys Ecovacsi äpis uuesti sisse.' : err };
 }
 function machinesCard(){
-  const w = washerState(), r = robotState(); if (!w && !r) return '';
+  const ws = hcAll(), r = robotState(); if (!ws.length && !r) return '';
   const fl = flows ? Object.values(flows).filter(f => f.enabled !== false && f.trigger?.id==='homey:manager:flow:programmatic_trigger' && /^\p{Extended_Pictographic}️?\s*roobert/iu.test(f.name)) : [];
   const line = (ic, n, x, extra='') => `<div class="mach ${x.on?'on':x.done?'done':''}"><span class="ic">${icon(ic,22)}</span><div><b>${esc(n)}</b><span>${x.t} · ${x.s}</span>${x.err ? `<span class="bad">${esc(x.err)}</span>` : ''}${extra}</div></div>`;
   return `<section class="card"><div class="ch"><div class="t"><span class="ic" style="background:color-mix(in srgb,var(--violet) 15%,transparent);color:var(--violet)">${icon('washer')}</span><h3>Masinad</h3></div></div>
-    ${w ? line('washer', 'Pesumasin', w) : ''}
+    ${ws.map(w => line('washer', w.n, w)).join('')}
     ${r ? line('robot', r.d.name, r, `<div class="mb">${r.on ? `<button class="btn sm ghost" onclick="setCap('${r.d.id}','charge',true)">Saada laadima</button>` : fl.map(f => `<button class="btn sm ghost" id="fb-${f.id}" onclick="runFlow('${f.id}')">${esc(splitEmoji(f.name)[1].replace(/^roobert\s*[–-]\s*/i,'').replace(/^./, c => c.toUpperCase()))}</button>`).join('')}</div>`) : ''}</section>`;
 }
 // ---------- Seinavaade (iPad seinal): suur, toa teisest otsast loetav; ekraan ei kustu ----------
@@ -856,7 +859,7 @@ function wallExit(){ try { WAKE && WAKE.release(); } catch(e){} WAKE = null; if 
 function wallView(alarmTxt){
   const out = outdoorDev(), ths = all().filter(d => d.class==='thermostat' && cap(d,'measure_temperature')!=null && cap(d,'target_temperature')!=null && !/garaa/i.test(zones[d.zone]?.name||d.name));
   const avg = ths.length ? ths.reduce((s,d) => s + cap(d,'measure_temperature'), 0) / ths.length : null, now = new Date();
-  const lit = all().filter(d => isLight(d) && isOnish(d)), n = lit.filter(isLit).length, m = ETODAY?.eur, a = adviceItems()[0], w = washerState(), pl = all().find(d => d.class==='speaker' && cap(d,'speaker_playing'));
+  const lit = all().filter(d => isLight(d) && isOnish(d)), n = lit.filter(isLit).length, m = ETODAY?.eur, a = adviceItems()[0], ws = hcAll().filter(x => x.on || x.done), pl = all().find(d => d.class==='speaker' && cap(d,'speaker_playing'));
   const co2 = all().filter(d => cap(d,'measure_co2')!=null).sort((x,y) => cap(y,'measure_co2') - cap(x,'measure_co2'))[0], lk = all().find(x => x.class==='lock' && cap(x,'locked')!=null);
   const bad = lk && (!cap(lk,'locked') || cap(lk,'alarm_contact')), lvl = m && m.now!=null && m.avg!=null ? (m.now < m.avg*0.85 ? 'var(--green)' : m.now > m.avg*1.15 ? 'var(--red)' : '') : '';
   const cell = (l, b, i, col, act) => `<${act?'button':'div'} class="wc" ${act?`onclick="${act}"`:''}><i>${l}</i><b${col?` style="color:${col}"`:''}>${b}</b><i>${i||''}</i></${act?'button':'div'}>`;
@@ -872,7 +875,7 @@ function wallView(alarmTxt){
     <div class="wrow">
       <div class="${bad?'w':''}">${!lk ? '' : cap(lk,'alarm_contact') ? '🚪 Uks lahti' : cap(lk,'locked') ? '🔒 Uks lukus' : '🔓 Uks lukust lahti'}${alarmTxt ? ' · ' + alarmTxt : ''}</div>
       ${a ? `<div>${icon(a[0],20)}<span><b>${a[1]}</b> ${a[2]}</span></div>` : ''}
-      ${w && (w.on || w.done) ? `<div>${icon('washer',20)}<span><b>${w.t}</b> ${w.s}</span></div>` : ''}
+      ${ws.map(w => `<div>${icon('washer',20)}<span><b>${w.t}</b> ${w.s}</span></div>`).join('')}
     </div>
     ${pl ? `<div class="card">${nowPlaying(pl, true)}</div>` : ''}
     <div class="wend"><button class="btn ghost" onclick="wallExit()">Tagasi paneelile</button><button class="btn" onclick="away()">${icon('door',17)}Kodunt ära</button></div></div>`;
@@ -2035,7 +2038,7 @@ async function loadPeriod(k){
 }
 // ===== 19.12 Kulu päevade kaupa + mis mõjutab (garaaž, õuetemperatuur, ahi, saun) =====
 let EDAY = null;
-const ENE_VARS = { ahi:'a11b8b15-7dcd-4485-bc74-da880ffe2827', saun:'f54f0d18-1658-40ff-831a-d3022ec225c5', pesu:'44904263-e544-44da-b2ee-1a60d42bf299' };
+const ENE_VARS = { ahi:'a11b8b15-7dcd-4485-bc74-da880ffe2827', saun:'f54f0d18-1658-40ff-831a-d3022ec225c5', pesu:'44904263-e544-44da-b2ee-1a60d42bf299', kuiv:'d83a29ea-d2ab-4e54-a024-68b16c284157' };
 async function loadDaily(){
   if (EDAY && (EDAY.busy || Date.now() - EDAY.ts < 15*60e3)) return;
   EDAY = { busy: true, ts: Date.now() };
@@ -2078,6 +2081,7 @@ async function loadDaily(){
     const [tmp, ahi, saun] = await Promise.all([out ? logEntries(out.id,'measure_temperature','last31Days').catch(() => []) : [], varEntries(ENE_VARS.ahi,'last31Days'), varEntries(ENE_VARS.saun,'last31Days')]);
     const pesu = await varEntries(ENE_VARS.pesu,'last31Days').catch(() => []);
     pesu.forEach(p => { const k = new Date(p.t).setHours(0,0,0,0); if (p.v > 0 && D[k]) D[k].pesu = (D[k].pesu || 0) + 1; });
+    (await varEntries(ENE_VARS.kuiv,'last31Days').catch(() => [])).forEach(p => { const k = new Date(p.t).setHours(0,0,0,0); if (p.v > 0 && D[k]) D[k].kuiv = (D[k].kuiv || 0) + 1; });
     const tSum = {}; tmp.forEach(p => { const k = new Date(p.t).setHours(0,0,0,0); (tSum[k] = tSum[k] || []).push(p.v); });
     Object.values(D).forEach(x => { const v = tSum[x.t]; if (v) x.temp = v.reduce((s,y) => s+y, 0) / v.length; x.fixed = kuutasuPaev(x.t); x.net = x.eur + x.fixed - x.sell; });
     ahi.forEach(p => { if (p.v > 0 && D[new Date(p.t).setHours(0,0,0,0)]) D[new Date(p.t).setHours(0,0,0,0)].ahi = true; });
@@ -2115,7 +2119,7 @@ function dailyHtml(){
     const seg = (v, col) => { if (!(v > 0)) return; const h = Math.max(1, (H - T - B) * v / top); yy -= h; g += `<rect x="${X0}" y="${yy}" width="${w}" height="${h}" fill="${col}" opacity="${op}"/>`; };
     seg(x.fixed, '#94a3b8'); seg(hpE, '#f97316'); seg(rest, '#3b82f6');
     g += `<rect x="${L + i*bw}" y="${T}" width="${bw}" height="${H - T - B}" fill="transparent" onclick="edPick(${i})" style="cursor:pointer"/>`;
-    const ic = (x.ahi ? '🔥' : '') + (x.saun ? '🧖' : '') + (x.pesu ? '🧺' : '') + (x.gap ? '⚠' : '');
+    const ic = (x.ahi ? '🔥' : '') + (x.saun ? '🧖' : '') + (x.pesu ? '🧺' : '') + (x.kuiv ? '🌀' : '') + (x.gap ? '⚠' : '');
     if (ic) g += `<text x="${L + i*bw + bw/2}" y="${yy - 3}" text-anchor="middle" style="font-size:${bw < 14 ? 8 : 10}px">${ic}</text>`;
     if (i % every === 0) g += `<text x="${L + i*bw + bw/2}" y="${H-6}" text-anchor="middle">${new Date(x.t).getDate()}</text>`; });
   const tp = rows.map((x, i) => x.temp == null ? null : [L + i*bw + bw/2, yt(x.temp)]).filter(Boolean);
@@ -2132,6 +2136,9 @@ function dailyHtml(){
   if (f && ahiD.length) { const diff = ahiD.reduce((s,x) => s + (f.a + f.b*x.temp) - x.kwh, 0) / ahiD.length;
     li.push(`🔥 <b>Ahjupäevad</b> (${ahiD.length}): kulus keskmiselt ${diff >= 0 ? `<b>${fmt(diff,1)} kWh vähem</b> (≈ ${fmt(diff * f.price,2)} € kokkuhoid)` : `${fmt(-diff,1)} kWh rohkem`} kui sama ilmaga tavapäeval.`); }
   else li.push(`🔥 <b>Ahi ja saun:</b> märgin need graafikule alates 19.12 – vajuta ahju kütmisel Homeys/paneelil nuppu „🔥 Ahi – ventilatsioon“, siis paneel näeb seda ja arvutab, palju ahi kokku hoiab.`);
+  const kuivD = full.filter(x => x.kuiv && x.temp != null);
+  if (f && kuivD.length) { const diff = kuivD.reduce((s,x) => s + x.kwh - (f.a + f.b*x.temp), 0) / kuivD.length;
+    li.push(`🌀 <b>Kuivatipäevad</b> (${kuivD.length}): ${diff >= 0 ? `kulus keskmiselt <b>${fmt(diff,1)} kWh rohkem</b> (≈ ${fmt(diff * f.price,2)} €)` : `${fmt(-diff,1)} kWh vähem`} kui sama ilmaga tavapäeval.`); }
   const pesuD = full.filter(x => x.pesu && x.temp != null);
   if (f && pesuD.length) { const diff = pesuD.reduce((s,x) => s + x.kwh - (f.a + f.b*x.temp), 0) / pesuD.length;
     li.push(`🧺 <b>Pesupäevad</b> (${pesuD.length}, kokku ${pesuD.reduce((s,x)=>s+x.pesu,0)} pesu): ${diff >= 0 ? `kulus keskmiselt <b>${fmt(diff,1)} kWh rohkem</b> (≈ ${fmt(diff * f.price,2)} €)` : `${fmt(-diff,1)} kWh vähem`} kui sama ilmaga tavapäeval.`); }
