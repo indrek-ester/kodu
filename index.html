@@ -323,6 +323,8 @@ input.satr::-moz-range-track{background:linear-gradient(90deg,#e5e7eb,var(--a))}
 .srcitem{display:flex;align-items:center;gap:10px;text-align:left;background:var(--surface2);border:1px solid transparent;border-radius:14px;padding:8px 10px;color:var(--text);font:inherit;cursor:pointer}
 .srcitem:hover{border-color:var(--line)}.srcitem img,.srcitem .ph{width:40px;height:40px;border-radius:10px;object-fit:cover;flex:none;background:var(--line)}
 .srcitem b{display:block;font-size:13.5px;font-weight:600}.srcitem small{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden;font-size:11.5px;color:var(--muted)}
+.ytnow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}.ytnow img,.ytnow .ph{width:52px;height:52px;border-radius:12px;object-fit:cover;background:var(--line);flex:none}.ytnow .ctl{display:flex;align-items:center;gap:10px}.ytnow .t{flex:1 1 150px;min-width:0}.ytnow .t b,.ytnow .t small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ytnow .t small{font-size:12px;color:var(--muted)}
+.yth{font-size:14px;font-weight:600;margin:16px 0 8px}.ytair{margin-top:16px}.ytair summary{cursor:pointer;font-size:13px;color:var(--muted)}
 .srcsearch{display:flex;gap:8px;margin-bottom:12px}.srcsearch input{flex:1;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font:inherit;background:var(--surface);color:var(--text)}
 .airplay ol{margin:8px 0 14px;padding-left:20px;line-height:1.7}.airplay p{margin:0}
 .chwrap{position:relative;touch-action:pan-y;cursor:crosshair}
@@ -1593,10 +1595,57 @@ async function playOn(url, name){
   catch(e){ toast('Ei õnnestunud: ' + e.message); }
 }
 function byId(id){ return all().find(d => d.id === id); }
+// ---------- YouTube Music: loendid ja otsing tulevad kõlarist (BluOS), siin faili sees neid EI ole ----------
+let YT = null, YT_S = null, YT_Q = '', YT_NOW = null, YT_BUSY = false, YT_TS = 0;
+const YT_IC = { prev:'M6 5h2v14H6zM20 5v14L9 12z', next:'M16 5h2v14h-2zM4 5v14l11-7z' };
+const ytIcon = k => `<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="${YT_IC[k]}"/></svg>`;
+const ytHas = () => !!YT?.players?.includes(SRC_DEV);
+async function ytLoad(){
+  if (YT === 'laen') return; YT = 'laen';
+  try { YT = DEMO ? { players:[SRC_DEV], sections:[{ t:'Minu esitusloendid', items:[{ name:'Näidisloend', sub:'12 lugu', url:'/Load?service=YTM', image:'' }] }] } : JSON.parse(await bsRun({ a:'yt' })); }
+  catch(e){ YT = { players:[], sections:[], err:e.message }; }
+  YT_TS = 0; ytNow(); render();
+}
+async function ytNow(){
+  if (DEMO || !ytHas() || YT_BUSY || Date.now() - YT_TS < 12e3) return; YT_TS = Date.now(); const dev = SRC_DEV;
+  try { const o = JSON.parse(await bsRun({ a:'ytnow', dev })); if (dev === SRC_DEV && !YT_BUSY) { YT_NOW = o; if (VIEW==='heli' && SRC==='youtube' && !/INPUT|SELECT/.test(document.activeElement?.tagName||'')) render(); } } catch(e){}
+}
+async function ytSearch(q){
+  YT_Q = q.trim(); if (!YT_Q) { YT_S = null; render(); return; } YT_S = 'laen'; render();
+  try { YT_S = DEMO ? [] : JSON.parse(await bsRun({ a:'ytsearch', q: YT_Q })); } catch(e){ YT_S = []; toast('Otsing ebaõnnestus: ' + e.message); }
+  render();
+}
+async function ytDo(obj, msg){
+  if (YT_BUSY) return; if (DEMO) { toast('Testlehel ei muuda'); return; }
+  YT_BUSY = true; if (msg) toast(msg);
+  try { YT_NOW = JSON.parse(await bsRun({ ...obj, dev: SRC_DEV })); } catch(e){ toast('Ei õnnestunud: ' + e.message); }
+  YT_BUSY = false; YT_TS = Date.now(); render(); setTimeout(load, 2500);
+}
+function ytPlay(k, i, j){ const x = (k === 's' ? YT_S : YT.sections)?.[i]?.items[j]; if (x) ytDo({ a:'ytplay', url:x.url }, '▶ ' + x.name + ' · ' + spkName(SRC_DEV)); }
+function ytBody(room){
+  if (YT === null) { setTimeout(ytLoad); return '<p class="skel">Laen esitusloendeid…</p>'; }
+  if (YT === 'laen') return '<p class="skel">Laen esitusloendeid…</p>';
+  const uuesti = '<button class="btn sm ghost" onclick="YT=null;render()">Kontrolli uuesti</button>';
+  if (YT.err) return `<p class="muted">YouTube Musicut ei saanud laadida: ${esc(YT.err)}</p>${uuesti}`;
+  if (!ytHas()) return `<div class="airplay"><p>Kõlaril <b>${esc(room)}</b> ei ole YouTube Musicut lisatud.</p>
+      <ol><li>Ava BluOS äpp ja vali kõlar <b>${esc(room)}</b>.</li><li>Music Services → YouTube Music → logi sisse.</li></ol>
+      ${YT.players.map(id => `<button class="btn sm" onclick="setSrcDev('${id}');YT_NOW=null;YT_TS=0;render()">Kasuta kõlarit ${esc(spkName(id))}</button>`).join(' ')} ${uuesti}</div>`;
+  setTimeout(ytNow);
+  const n = YT_NOW, on = n && n.service === 'YTM', pl = on && ['play','stream','connecting'].includes(n.state);
+  const now = on ? `<div class="ytnow">${n.image ? `<img src="${esc(n.image)}" alt="" onerror="this.style.visibility='hidden'">` : '<span class="ph"></span>'}
+      <div class="t"><b>${esc(n.t1)}</b><small>${esc(n.t2)}</small></div>
+      <div class="ctl"><button class="volbtn" title="Eelmine lugu" onclick="ytDo({a:'ytctl',c:'prev'})">${ytIcon('prev')}</button>
+      <button class="play" title="${pl?'Peata':'Mängi'}" onclick="ytDo({a:'ytctl',c:'toggle'})">${icon(pl?'pause':'play',18)}</button>
+      <button class="volbtn" title="Järgmine lugu" onclick="ytDo({a:'ytctl',c:'next'})">${ytIcon('next')}</button>
+      <button class="btn sm ${n.shuffle?'':'ghost'}" onclick="ytDo({a:'ytctl',c:'shuffle'})">Segamini</button></div></div>` : '';
+  const list = (secs, k) => secs.map((s, i) => `<h4 class="yth">${esc(s.t)}</h4><div class="srclist">${s.items.map((x, j) => `<button class="srcitem" onclick="ytPlay('${k}',${i},${j})">${x.image ? `<img src="${esc(x.image)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : '<span class="ph"></span>'}<span><b>${esc(x.name)}</b>${x.sub ? `<small>${esc(x.sub)}</small>` : ''}</span></button>`).join('')}</div>`).join('');
+  return now + `<form class="srcsearch" onsubmit="event.preventDefault();ytSearch(this.q.value)"><input name="q" value="${esc(YT_Q)}" oninput="YT_Q=this.value" placeholder="Otsi lugu, esitajat või loendit…" autocomplete="off"><button class="btn">Otsi</button>${YT_S ? '<button type="button" class="btn ghost" onclick="YT_S=null;YT_Q=\'\';render()">Minu loendid</button>' : ''}</form>`
+    + (YT_S === 'laen' ? '<p class="skel">Otsin…</p>' : Array.isArray(YT_S) ? (YT_S.length ? list(YT_S, 's') : '<p class="muted">Midagi ei leitud.</p>') : list(YT.sections, 'm'));
+}
 function sourcePicker(spk){
   if (!spk.length) return '';
   if (!SRC_DEV || !spk.some(d => d.id === SRC_DEV)) SRC_DEV = (spk.find(d => /köök/i.test(zones[d.zone]?.name||'')) || spk[0]).id;
-  const tabs = [['raadio','Raadio'],['otsi','Otsi raadiot / saadet'],['youtube','YouTube'],['podcast','Apple Podcasts']];
+  const tabs = [['raadio','Raadio'],['otsi','Otsi raadiot / saadet'],['youtube','YouTube Music'],['podcast','Apple Podcasts']];
   const room = zones[byId(SRC_DEV)?.zone]?.name || '';
   const item = x => `<button class="srcitem" onclick="playOn('${esc(x.url)}','${esc(x.name).replace(/'/g,'&#39;')}')">${x.image ? `<img src="${esc(x.image.replace(/^http:/,'https:'))}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : '<span class="ph"></span>'}<span><b>${esc(x.name)}</b>${x.sub ? `<small>${esc(x.sub)}</small>` : ''}</span></button>`;
   let body = '';
@@ -1605,13 +1654,13 @@ function sourcePicker(spk){
       ${SRCH === 'laen' ? '<p class="skel">Otsin…</p>' : Array.isArray(SRCH) ? (SRCH.length ? `<div class="srclist">${SRCH.map(item).join('')}</div>` : '<p class="muted">Midagi ei leitud.</p>') : '<p class="muted" style="font-size:12.5px">Otsib TuneInist raadiojaamu ja saateid – vajuta tulemusel ja see hakkab kõlaris mängima.</p>'}`;
   else {
     const yt = SRC === 'youtube';
-    body = `<div class="airplay"><p>${yt ? 'YouTube' : 'Apple Podcasts'} ei ole Bluesoundi sisse ehitatud – see mängib telefonist <b>AirPlay</b> kaudu:</p>
+    body = (yt ? ytBody(spkName(SRC_DEV)) + '<details class="ytair"><summary>YouTube telefonist AirPlay kaudu</summary>' : '') + `<div class="airplay"><p>${yt ? 'Tavaline YouTube (videod)' : 'Apple Podcasts ei ole Bluesoundi sisse ehitatud – see'} mängib telefonist <b>AirPlay</b> kaudu:</p>
       <ol><li>Ava rakendus allolevast nupust ja pane saade/video mängima.</li><li>Vajuta AirPlay ikooni ${yt ? '(ekraani ülaosas „Cast“ / ▭)' : '(mängija all ⊚)'}.</li><li>Vali <b>${esc(room)}</b> – heli tuleb sealt kõlarist.</li></ol>
       <a class="btn" href="${yt ? 'https://www.youtube.com/' : 'https://podcasts.apple.com/'}" target="_blank" rel="noopener">Ava ${yt ? 'YouTube' : 'Apple Podcasts'}</a>
-      ${yt ? '<p class="muted" style="font-size:12px;margin-top:10px">Videoga YouTube: teleri enda YouTube’i rakendus (Sony pult) – heli läheb kõlaritesse, kui teler on „heli kõlaritest“.</p>' : ''}</div>`;
+      ${yt ? '<p class="muted" style="font-size:12px;margin-top:10px">Videoga YouTube: teleri enda YouTube’i rakendus (Sony pult) – heli läheb kõlaritesse, kui teler on „heli kõlaritest“.</p>' : ''}</div>` + (yt ? '</details>' : '');
   }
   return `<section class="card pad-lg"><div class="ch"><h3>Mida mängida</h3>
-      <label class="muted" style="font-size:12.5px;display:flex;gap:6px;align-items:center">kõlar <select class="station" style="margin:0;width:auto" onchange="setSrcDev(this.value);render()">${spk.map(d => `<option value="${d.id}" ${d.id===SRC_DEV?'selected':''}>${esc(zones[d.zone]?.name||d.name)}</option>`).join('')}</select></label></div>
+      <label class="muted" style="font-size:12.5px;display:flex;gap:6px;align-items:center">kõlar <select class="station" style="margin:0;width:auto" onchange="setSrcDev(this.value);YT_NOW=null;YT_TS=0;render()">${spk.map(d => `<option value="${d.id}" ${d.id===SRC_DEV?'selected':''}>${esc(zones[d.zone]?.name||d.name)}</option>`).join('')}</select></label></div>
     <div class="seg" style="margin:10px 0 14px">${tabs.map(([k,l]) => `<button class="${SRC===k?'on':''}" onclick="setSrc('${k}')">${l}</button>`).join('')}</div>${body}</section>`;
 }
 
