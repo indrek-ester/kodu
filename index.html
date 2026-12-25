@@ -832,9 +832,9 @@ function hcState([drv, n, kaib, valmis, v]){
   const d = all().find(x => String(x.driverId||'').endsWith('home-connect:' + drv)); if (!d) return null;
   const rt = String(cap(d,'bshc_string.remaining_time') || ''), m = rt.match(/^(?:(\d+):)?(\d+):(\d\d)$/), min = m ? (+m[1]||0)*60 + +m[2] + (+m[3] ? 1 : 0) : 0,   // [t:]min:sek (kontrollitud kuivatiga 25.12)
     open = !!cap(d,'alarm_contact');
-  if (min > 0) return { d, n, on:true, t:`${kaib}, jäänud ${min >= 60 ? Math.floor(min/60) + ' h ' : ''}${min%60} min`, s:`valmis umbes kell ${hm(capTs(d,'bshc_string.remaining_time') + min*60e3)}` };
+  const end = capTs(d,'bshc_string.remaining_time') + min*60e3, pr = cap(d,'bshc_string.progress'), labi = /^100/.test(pr||'') && Date.now() - end > 3*60e3;   // viimane minut jääb vahel rippuma
+  if (min > 0 && !labi) return { d, n, on:true, t:`${kaib}, jäänud ${min >= 60 ? Math.floor(min/60) + ' h ' : ''}${min%60} min`, s:`valmis umbes kell ${hm(end)}` };
   if (V && +V[v] > 0) return { d, n, on:true, t:kaib, s:'jäänud aega masin ei teata' };
-  const end = capTs(d,'bshc_string.remaining_time'), pr = cap(d,'bshc_string.progress');
   if (m && (pr == null || /^100/.test(pr)) && !open && end > capTs(d,'alarm_contact') && Date.now() - end < 24*3600e3) return { d, n, done:true, t:valmis, s:`lõppes kell ${hm(end)}, ust pole veel avatud` };
   return { d, n, t:'Ei tööta', s: open ? 'uks on lahti' : 'uks on kinni' };
 }
